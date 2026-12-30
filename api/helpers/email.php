@@ -50,9 +50,8 @@ function sendEmail($to, $subject, $htmlBody, $config) {
  * @return bool Success status
  */
 function sendEmailViaPHPMailer($to, $subject, $htmlBody, $config) {
-    try {
-        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-        
+    $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+    try {        
         // Server settings
         $mail->isSMTP();
         $mail->Host = $config['host'];
@@ -80,8 +79,7 @@ function sendEmailViaPHPMailer($to, $subject, $htmlBody, $config) {
         return true;
         
     } catch (\PHPMailer\PHPMailer\Exception $e) {
-        $info = isset($mail) ? $mail->ErrorInfo : $e->getMessage();
-        error_log("PHPMailer Error: " . $info);
+        error_log("PHPMailer Error: " . ($mail->ErrorInfo ?: $e->getMessage()));
         return false;
     } catch (Exception $e) {
         error_log("Email Error: " . $e->getMessage());
@@ -153,7 +151,7 @@ function getEmailTemplate($content) {
         <div class="footer">
             <p>Tento email byl odeslán systémem <strong>eFil</strong></p>
             <p>Provozuje <a href="https://sensio.cz">Sensio.cz s.r.o.</a></p>
-            <p style="font-size: 12px; margin-top: 10px;">Máte otázky? <a href="mailto:podpora@efil.cz">Kontaktujte podporu</a></p>
+            <p style="font-size: 12px; margin-top: 10px;">Máte otázky? <a href="mailto:podpora@sensio.cz">Kontaktujte podporu</a></p>
         </div>
     </div>
 </body>

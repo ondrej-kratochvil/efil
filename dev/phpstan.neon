@@ -1,0 +1,15 @@
+parameters:
+    level: 5
+    phpVersion:
+        min: 80200
+        max: 80499
+    paths:
+        - ../api
+        - ../config.php
+        - ../index.php
+    excludePaths:
+        analyse:
+            - ../api/vendor
+    ignoreErrors:
+        # $pdo, $jwtSecret a $smtpConfig nastavuje config.php vložený na začátku endpointu
+        - identifier: variable.undefined

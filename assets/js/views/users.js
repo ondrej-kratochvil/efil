@@ -3,6 +3,7 @@ import { state } from '../state.js';
 import { API_BASE } from '../config.js';
 import { showToast } from '../utils.js';
 import { t } from '../i18n.js';
+import { escapeHtml } from '../escape.js';
 
 export async function renderUsers(v) {
     const container = document.createElement('div');
@@ -48,11 +49,10 @@ export async function renderUsers(v) {
             <h2 class="text-xl font-black text-slate-800 mb-4">${t('users.usersInInventory')}</h2>
             <div class="space-y-3" id="users-list">
                 ${users.length === 0 ? `<p class="text-slate-400 text-center py-4">${t('common.loading')}</p>` : users.map(u => {
-                    const emailEsc = String(u.email || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                     return `
                     <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
                         <div>
-                            <div class="font-bold text-slate-900">${u.email}</div>
+                            <div class="font-bold text-slate-900">${escapeHtml(u.email)}</div>
                             <div class="text-xs text-slate-500 mt-1">
                                 ${u.is_owner ? `<span class="bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded font-bold">${roleOwner}</span>` : `
                                     <select onchange="handleChangeRole(${u.id}, this.value)" class="bg-white border border-slate-200 rounded px-2 py-1 text-xs font-bold">
@@ -64,7 +64,7 @@ export async function renderUsers(v) {
                             </div>
                         </div>
                         ${!u.is_owner ? `
-                            <button onclick="handleRemoveUser(${u.id}, '${emailEsc}')" class="px-3 py-2 bg-red-50 text-red-600 rounded-lg font-bold text-sm hover:bg-red-100 transition-colors">${t('users.remove')}</button>
+                            <button data-email="${escapeHtml(u.email)}" onclick="handleRemoveUser(${u.id}, this.dataset.email)" class="px-3 py-2 bg-red-50 text-red-600 rounded-lg font-bold text-sm hover:bg-red-100 transition-colors">${t('users.remove')}</button>
                         ` : `<div class="text-xs text-slate-400">${t('users.cannotRemove')}</div>`}
                     </div>
                 `; }).join('')}

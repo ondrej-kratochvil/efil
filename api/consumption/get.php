@@ -2,11 +2,12 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
 require_once __DIR__ . '/../helpers/inventory.php';
 
-header('Content-Type: application/json');
-session_start();
+startAppSession($pdo);
 
+header('Content-Type: application/json');
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -20,7 +21,7 @@ if (!isset($_GET['id'])) {
 }
 
 try {
-    $consumptionId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+    $consumptionId = (int) $_GET['id'];
     if ($consumptionId <= 0) {
         http_response_code(400);
         echo json_encode(['error' => 'Invalid consumption ID']);
@@ -60,6 +61,7 @@ try {
     echo json_encode($consumption);
 
 } catch (Exception $e) {
+    error_log('eFil consumption/get: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['error' => 'Server error: ' . $e->getMessage()]);
+    echo json_encode(['error' => 'Server error']);
 }

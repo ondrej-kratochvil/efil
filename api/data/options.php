@@ -2,9 +2,12 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
 require_once __DIR__ . '/../helpers/manufacturers.php';
+require_once __DIR__ . '/../helpers/inventory.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -16,30 +19,15 @@ try {
     $userId = (int) $_SESSION['user_id'];
     $isAdmin = ($_SESSION['role'] ?? '') === 'admin_efil';
 
-    // Aktivní evidence: vlastní nebo sdílená
-    $sql = "
-        SELECT i.id
-        FROM inventories i
-        WHERE i.owner_id = ?
-        UNION
-        SELECT i.id
-        FROM inventories i
-        JOIN inventory_members im ON i.id = im.inventory_id
-        WHERE im.user_id = ?
-        LIMIT 1
-    ";
-    $stmtInv = $pdo->prepare($sql);
-    $stmtInv->execute([$userId, $userId]);
-    $inv = $stmtInv->fetch();
+    // Aktivní evidence (ta, na kterou je uživatel přepnutý)
+    $invId = getInventoryIdForUser($pdo, $userId);
 
     $materials = [];
     $manufacturers = [];
     $locations = [];
     $sellers = [];
 
-    if ($inv) {
-        $invId = (int) $inv['id'];
-
+    if ($invId !== null) {
         // Materiály: z filamentů v evidenci (beze změny)
         $sql = "SELECT material, COUNT(*) as count FROM filaments WHERE inventory_id = ? AND material IS NOT NULL AND material != '' GROUP BY material ORDER BY count DESC, material ASC LIMIT 5";
         $stmt = $pdo->prepare($sql);
@@ -113,14 +101,15 @@ try {
     }
 
     $result = [
-        'materials' => is_array($materials) && isset($materials['top']) ? $materials : array_values($materials),
-        'manufacturers' => is_array($manufacturers) && isset($manufacturers['top']) ? $manufacturers : array_values($manufacturers),
+        'materials' => isset($materials['top']) ? $materials : array_values($materials),
+        'manufacturers' => isset($manufacturers['top']) ? $manufacturers : array_values($manufacturers),
         'locations' => array_values($locations),
         'sellers' => array_values($sellers),
     ];
 
-    echo json_encode($result, JSON_NUMERIC_CHECK);
+    echo json_encode($result);
 
 } catch (Exception $e) {
+    error_log('eFil data/options: ' . $e->getMessage());
     echo json_encode([]);
 }

@@ -92,12 +92,8 @@ export async function logout() {
     // Close menu before logout
     document.getElementById('action-menu').classList.add('hidden');
     try {
-        const res = await fetch(`${API_BASE}/auth/logout.php`);
-        const data = await res.json();
-
-        // Delete session cookie on client side as backup (in case server-side deletion fails)
-        // Use path="/" which is the default PHP session cookie path
-        document.cookie = 'PHPSESSID=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+        const res = await fetch(`${API_BASE}/auth/logout.php`, { method: 'POST' });
+        await res.json();
 
         setUser(null);
         state.authView = 'login';

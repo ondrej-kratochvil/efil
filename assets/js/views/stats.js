@@ -3,6 +3,7 @@ import { stats } from '../state.js';
 import { API_BASE, BASE_PATH } from '../config.js';
 import { formatKg } from '../utils.js';
 import { t, getCurrencyUnit } from '../i18n.js';
+import { escapeHtml } from '../escape.js';
 
 const PIE_COLORS = ['#2563eb', '#16a34a', '#dc2626', '#ea580c', '#0891b2', '#7c3aed', '#ca8a04', '#4b5563'];
 
@@ -24,11 +25,6 @@ function formatChartDate(dateStr) {
     const day = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');
     return `${day}.${month}`;
-}
-
-function escapeHtml(s) {
-    const t = String(s ?? '');
-    return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 let statsRenderCounter = 0;

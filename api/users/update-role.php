@@ -8,11 +8,14 @@ declare(strict_types=1);
  * Body: { user_id, role }
  */
 
-session_start();
-require_once '../../config.php';
-require_once '../helpers/inventory.php';
-require_once '../helpers/demo.php';
-require_once '../helpers/email.php';
+require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/inventory.php';
+require_once __DIR__ . '/../helpers/demo.php';
+require_once __DIR__ . '/../helpers/email.php';
+
+startAppSession($pdo);
+requirePost();
 
 header('Content-Type: application/json');
 
@@ -44,7 +47,7 @@ if (!$targetUserId) {
     exit;
 }
 
-if (!in_array($newRole, ['read', 'write', 'manage'])) {
+if (!in_array($newRole, ['read', 'write', 'manage'], true)) {
     http_response_code(400);
     echo json_encode(['error' => 'Neplatná role']);
     exit;
@@ -97,6 +100,7 @@ try {
     ]);
 
 } catch (PDOException $e) {
+    error_log('eFil users/update-role: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba databáze']);
 }

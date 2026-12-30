@@ -1,5 +1,15 @@
 # eFil - Seznam změn
 
+## Prosinec 2026
+
+- Nový filament a nabídky v editoru patří do evidence, na kterou je uživatel přepnutý.
+- Výběr cívky ukazuje skupinu „Pro výrobce“, umístění typu „01“ zůstává beze změny.
+- `JWT_SECRET` musí mít aspoň 32 znaků a nesmí být zástupný, jinak nejde obnovit heslo ani pozvat nového uživatele.
+- Volitelné `APP_URL` v `.env` určuje adresu v odkazech v e-mailech.
+- Po změně hesla skončí ostatní přihlášení, odkaz pro nastavení hesla jde použít jednou.
+- Tailwind je sestavený v repozitáři, stránka nenačítá cizí skripty.
+- Testy v GitHub Actions na PHP 8.2 a 8.4.
+
 ## Verze 2.0 - Multiuser a rozšířené funkce
 
 ### 🌐 Více jazyků a jednotky (únor 2026)

@@ -1,7 +1,10 @@
 <?php
 declare(strict_types=1);
 
-session_start();
+require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+
+startAppSession($pdo);
 
 header('Content-Type: application/json');
 
@@ -21,7 +24,7 @@ if (ini_get("session.use_cookies")) {
         'domain' => $cookieParams['domain'],
         'secure' => $cookieParams['secure'],
         'httponly' => $cookieParams['httponly'],
-        'samesite' => $cookieParams['samesite'] ?? 'Lax',
+        'samesite' => $cookieParams['samesite'],
     ];
     setcookie($sessionName, '', $options);
 }

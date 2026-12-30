@@ -8,9 +8,11 @@ declare(strict_types=1);
  * Returns list of users with access to current inventory
  */
 
-session_start();
-require_once '../../config.php';
-require_once '../helpers/inventory.php';
+require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/inventory.php';
+
+startAppSession($pdo);
 
 header('Content-Type: application/json');
 
@@ -60,6 +62,7 @@ try {
     echo json_encode($users);
     
 } catch (PDOException $e) {
+    error_log('eFil users/list: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba databáze']);
 }

@@ -29,3 +29,31 @@ function checkDemoModeAccess(PDO $pdo, int $userId, $isDemoRaw, ?string $errorMe
         exit;
     }
 }
+
+/**
+ * Je uživatel sdílený demo účet (vlastník demo evidence, který není správce)?
+ */
+function isDemoUser(PDO $pdo, int $userId): bool
+{
+    $stmt = $pdo->prepare("
+        SELECT 1 FROM inventories i
+        JOIN users u ON u.id = i.owner_id
+        WHERE i.owner_id = ? AND i.is_demo = 1 AND u.role <> 'admin_efil'
+        LIMIT 1
+    ");
+    $stmt->execute([$userId]);
+
+    return $stmt->fetchColumn() !== false;
+}
+
+/**
+ * Demo účet má veřejně známé heslo, proto nesmí měnit svůj účet ani společné číselníky.
+ */
+function denyDemoUser(PDO $pdo, int $userId): void
+{
+    if (isDemoUser($pdo, $userId)) {
+        http_response_code(403);
+        echo json_encode(['error' => 'V demo režimu nelze upravovat data. Vytvořte si vlastní účet pro plný přístup.']);
+        exit;
+    }
+}

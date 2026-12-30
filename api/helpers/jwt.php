@@ -7,6 +7,19 @@ declare(strict_types=1);
  */
 
 /**
+ * Ověří, že je nastavený skutečný tajný klíč. Repozitář je veřejný, zástupné hodnoty zná každý.
+ *
+ * @throws RuntimeException
+ */
+function requireJwtSecret(string $secret): string {
+    $placeholders = ['your-secret-key-change-this-in-production', 'default-insecure-secret-change-in-production'];
+    if (strlen($secret) < 32 || in_array($secret, $placeholders, true)) {
+        throw new RuntimeException('JWT_SECRET v .env chybí, je kratší než 32 znaků nebo je zástupný');
+    }
+    return $secret;
+}
+
+/**
  * Generate JWT token
  * 
  * @param array $payload Data to encode in token

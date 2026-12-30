@@ -4,12 +4,7 @@ import { API_BASE } from '../config.js';
 import { showToast } from '../utils.js';
 import { loadData } from '../api.js';
 import { t } from '../i18n.js';
-
-function escapeHtml(s) {
-    const div = document.createElement('div');
-    div.textContent = s;
-    return div.innerHTML;
-}
+import { escapeHtml } from '../escape.js';
 
 export async function renderSpools(v) {
     const container = document.createElement('div');
@@ -76,7 +71,7 @@ export async function renderSpools(v) {
                 <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase mb-1">${t('spools.manufacturersSelect')}</label>
                     <select multiple id="spool-manufacturers" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold" style="min-height: 100px;">
-                        ${manufacturers.map(m => typeof m === 'object' && m && 'id' in m ? `<option value="${m.id}">${escapeHtml(m.name)}</option>` : `<option value="${m}">${escapeHtml(String(m))}</option>`).join('')}
+                        ${manufacturers.map(m => typeof m === 'object' && m && 'id' in m ? `<option value="${m.id}">${escapeHtml(m.name)}</option>` : `<option value="${escapeHtml(String(m))}">${escapeHtml(String(m))}</option>`).join('')}
                     </select>
                     <div class="text-xs text-slate-500 mt-1">${t('spools.manufacturersHint')}</div>
                 </div>
@@ -161,7 +156,8 @@ export async function handleSpoolSubmit(e) {
         weight_grams: weight > 0 ? weight : undefined,
         visual_description: description || undefined
     };
-    if (manufacturerIds.length > 0) payload.manufacturer_ids = manufacturerIds;
+    // Při úpravě se posílá i prázdný výběr, jinak by výrobce nešlo odebrat
+    if (manufacturerIds.length > 0 || (spoolId && manufacturerNames.length === 0)) payload.manufacturer_ids = manufacturerIds;
     if (manufacturerNames.length > 0) payload.manufacturer_names = manufacturerNames;
 
     if (spoolId) {

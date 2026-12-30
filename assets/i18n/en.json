@@ -105,6 +105,12 @@
     "spoolTareInfo": "Spool tare: {{weight}}g - will be subtracted automatically",
     "selectSpoolForCalc": "Select spool for automatic calculation"
   },
+  "share": {
+    "promptCode": "Enter the invitation code:",
+    "errorCode": "Failed to generate the code",
+    "joined": "Joined! Loading...",
+    "errorJoin": "Failed to join"
+  },
   "footer": {
     "accessibility": "Accessibility statement"
   },

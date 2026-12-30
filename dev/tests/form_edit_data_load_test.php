@@ -7,6 +7,9 @@ require_once __DIR__ . '/../../config.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/../../api/helpers/manufacturers.php';
 
+// Výstup se odešle až na konci, jinak by nešla spustit session
+ob_start();
+
 echo "Running Form Edit Data Load Tests...\n";
 echo "------------------------------------\n";
 
@@ -66,7 +69,11 @@ try {
 
     // 3. Test: Load filament data via API (simulating what happens when opening edit form)
     // Start session for API call
+    require_once __DIR__ . '/../../api/helpers/session.php';
     session_start();
+    $stmtHash = $pdo->prepare("SELECT password_hash FROM users WHERE id = ?");
+    $stmtHash->execute([$user['id']]);
+    $_SESSION['pwd'] = passwordFingerprint($stmtHash->fetchColumn());
     $_SESSION['user_id'] = $user['id'];
     $_SESSION['inventory_id'] = $inventory['id'];
     $_SESSION['role'] = 'owner';

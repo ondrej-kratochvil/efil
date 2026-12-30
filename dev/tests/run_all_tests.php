@@ -190,6 +190,7 @@ if ($isBrowser) {
 }
 
 $tests = [
+    'module_structure_test.php' => 'Module Structure Tests',
     'balance_test.php' => 'Balance Calculation Tests',
     'price_per_kg_test.php' => 'Price per kg (getAvgCzkPerKg) Tests',
     'manufacturer_auto_create_test.php' => 'Manufacturer Auto-Create Tests',
@@ -247,8 +248,15 @@ foreach ($tests as $testFile => $testName) {
     $testPassed = true;
 
     try {
-        // Include test file
-        include $testPath;
+        if ($isBrowser) {
+            include $testPath;
+        } else {
+            // Vlastní proces: exit() v testu neukončí ostatní a testy se neovlivní
+            passthru(escapeshellarg(PHP_BINARY) . ' -d error_reporting=-1 -d display_errors=1 ' . escapeshellarg($testPath) . ' 2>&1', $testRc);
+            if ($testRc !== 0) {
+                echo "[FAIL] Test skončil s kódem $testRc\n";
+            }
+        }
 
         // Check if test passed (no exit(1) was called)
         $output = ob_get_clean();
@@ -266,7 +274,7 @@ foreach ($tests as $testFile => $testName) {
         }
 
         // Check for [FAIL] in output
-        if (strpos($output, '[FAIL]') !== false || strpos($output, 'Exception:') !== false) {
+        if (strpos($output, '[FAIL]') !== false || strpos($output, 'Exception:') !== false || preg_match('/(Warning|Notice|Deprecated|Fatal error): /', $output)) {
             $results[$testFile] = ['status' => 'FAILED', 'name' => $testName];
             $failedTests++;
             $testPassed = false;

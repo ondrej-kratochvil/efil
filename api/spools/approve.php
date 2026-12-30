@@ -10,8 +10,10 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -32,6 +34,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $data = json_decode(file_get_contents('php://input'), true);
+if (!is_array($data)) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Neplatný JSON']);
+    exit;
+}
 $spoolTypeId = isset($data['id']) ? (int) $data['id'] : 0;
 
 if ($spoolTypeId <= 0) {
@@ -87,6 +94,7 @@ try {
         'id' => $spoolTypeId,
     ]);
 } catch (PDOException $e) {
+    error_log('eFil spools/approve: ' . $e->getMessage());
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }

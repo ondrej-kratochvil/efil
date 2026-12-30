@@ -12,8 +12,12 @@ declare(strict_types=1);
  * has created any, deletion fails and a clear error is returned.
  */
 
-session_start();
-require_once '../../config.php';
+require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
+
+startAppSession($pdo);
+requirePost();
 
 header('Content-Type: application/json');
 
@@ -28,7 +32,7 @@ $userId = $_SESSION['user_id'];
 
 // Get request data
 $data = json_decode(file_get_contents('php://input'), true);
-$password = $data['password'] ?? '';
+$password = is_string($data['password'] ?? null) ? $data['password'] : '';
 $confirmation = $data['confirmation'] ?? '';
 
 // Validate confirmation
@@ -39,6 +43,8 @@ if ($confirmation !== 'SMAZAT') {
 }
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     // Get user data
     $stmt = $pdo->prepare("SELECT password_hash, email FROM users WHERE id = ?");
     $stmt->execute([$userId]);
@@ -82,6 +88,7 @@ try {
     ]);
 
 } catch (PDOException $e) {
+    error_log('eFil account/delete: ' . $e->getMessage());
     $code = $e->getCode();
     $msg = $e->getMessage();
     // Foreign key constraint (MySQL 1451, SQLSTATE 23000) – uživatel má vytvořené výrobce nebo typy cívek

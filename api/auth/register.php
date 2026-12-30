@@ -2,6 +2,10 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/rate_limit.php';
+
+startAppSession($pdo);
 
 header('Content-Type: application/json');
 
@@ -20,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 // Get JSON input
 $input = json_decode(file_get_contents('php://input'), true);
 
-if (!isset($input['email']) || !isset($input['password'])) {
+if (!is_string($input['email'] ?? null) || !is_string($input['password'] ?? null)) {
     jsonResponse(['error' => 'Missing email or password'], 400);
 }
 
@@ -35,6 +39,11 @@ if (strlen($password) < 8) {
     jsonResponse(['error' => 'Password must be at least 8 characters'], 400);
 }
 
+if (rateLimitExceeded('register|' . clientIp(), 20, 3600)) {
+    jsonResponse(['error' => 'Příliš mnoho registrací. Zkuste to znovu za hodinu.'], 429);
+}
+rateLimitHit('register|' . clientIp(), 3600);
+
 try {
     // Check if user exists
     $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
@@ -47,6 +56,7 @@ try {
     $hash = password_hash($password, PASSWORD_BCRYPT);
 
     // Insert user
+    $pdo->beginTransaction();
     $stmt = $pdo->prepare("INSERT INTO users (email, password_hash, role) VALUES (?, ?, 'user')");
     $stmt->execute([$email, $hash]);
     $userId = $pdo->lastInsertId();
@@ -54,7 +64,7 @@ try {
     // Create default inventory for the user
     $stmt = $pdo->prepare("INSERT INTO inventories (owner_id, name) VALUES (?, ?)");
     $stmt->execute([$userId, 'Můj sklad']);
-    $inventoryId = $pdo->lastInsertId();
+    $pdo->commit();
 
     // Grant access to self (optional explicit record, usually ownership implies access, but let's follow schema logic if needed)
     // Blueprint implies ownership via inventory table, but let's stick to minimal for now.
@@ -62,5 +72,9 @@ try {
     jsonResponse(['message' => 'User registered successfully', 'user_id' => $userId], 201);
 
 } catch (Exception $e) {
-    jsonResponse(['error' => 'Server error: ' . $e->getMessage()], 500);
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    error_log('eFil auth/register: ' . $e->getMessage());
+    jsonResponse(['error' => 'Server error'], 500);
 }

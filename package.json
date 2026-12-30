@@ -1,10 +1,12 @@
-﻿{
+{
   "name": "efil",
   "version": "1.0.0",
-  "description": "eFil - Evidence FilamentĹŻ pro 3D tisk",
+  "private": true,
+  "description": "eFil - Evidence filamentů pro 3D tisk",
   "scripts": {
     "build:css": "tailwindcss -i ./assets/css/tailwind-input.css -o ./assets/css/tailwind.css --minify",
-    "watch:css": "tailwindcss -i ./assets/css/tailwind-input.css -o ./assets/css/tailwind.css --watch"
+    "watch:css": "tailwindcss -i ./assets/css/tailwind-input.css -o ./assets/css/tailwind.css --watch",
+    "test": "node dev/tests/frontend_test.mjs"
   },
   "devDependencies": {
     "tailwindcss": "^3.4.0"

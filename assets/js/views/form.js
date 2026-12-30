@@ -4,6 +4,8 @@ import { API_BASE, BASE_PATH } from '../config.js';
 import { showToast, getClosestColorName } from '../utils.js';
 import { loadData, saveFilament } from '../api.js';
 import { router } from '../router.js';
+import { t } from '../i18n.js';
+import { escapeHtml } from '../escape.js';
 
 // Form field rendering functions
 export function renderFieldInput(key, list, value) {
@@ -32,15 +34,15 @@ export function renderFieldInput(key, list, value) {
             }
         } else if (hasGroups && list.top && list.top.length > 0) {
             optionsHtml += `<optgroup label="Nejčastější">`;
-            optionsHtml += list.top.map(i => `<option value="${i}" ${i === value ? 'selected' : ''}>${escapeHtml(String(i))}</option>`).join('');
+            optionsHtml += list.top.map(i => `<option value="${escapeHtml(String(i))}" ${i === value ? 'selected' : ''}>${escapeHtml(String(i))}</option>`).join('');
             optionsHtml += `</optgroup>`;
             if (list.others && list.others.length > 0) {
                 optionsHtml += `<optgroup label="${t('form.other')}">`;
-                optionsHtml += list.others.map(i => `<option value="${i}" ${i === value ? 'selected' : ''}>${escapeHtml(String(i))}</option>`).join('');
+                optionsHtml += list.others.map(i => `<option value="${escapeHtml(String(i))}" ${i === value ? 'selected' : ''}>${escapeHtml(String(i))}</option>`).join('');
                 optionsHtml += `</optgroup>`;
             }
         } else {
-            optionsHtml += listArray.map(i => `<option value="${i}" ${i === value ? 'selected' : ''}>${escapeHtml(String(i))}</option>`).join('');
+            optionsHtml += listArray.map(i => `<option value="${escapeHtml(String(i))}" ${i === value ? 'selected' : ''}>${escapeHtml(String(i))}</option>`).join('');
         }
 
         return `
@@ -54,12 +56,6 @@ export function renderFieldInput(key, list, value) {
         <input id="f-${key}" type="text" value="${escapeHtml(String(value || ''))}" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold" placeholder="${t('form.enterNewValue')}">
         ${listArray.length > 0 ? `<button type="button" onclick="toggleField('${key}')" class="bg-slate-200 text-slate-500 p-3 rounded-xl font-bold">${t('form.back')}</button>` : ''}
     `;
-}
-
-function escapeHtml(s) {
-    const div = document.createElement('div');
-    div.textContent = s;
-    return div.innerHTML;
 }
 
 export function renderSpoolInput(selectedId) {
@@ -105,9 +101,9 @@ export function renderSpoolInput(selectedId) {
         `;
 
         // Add matching spools first in optgroup
-        if (matchingSpools.length > 0 && currentManufacturer) {
-            optionsHtml += `<optgroup label="Pro výrobce ${currentManufacturer}">`;
-            optionsHtml += matchingSpools.map(s => `<option value="${s.id}" ${s.id == selectedId ? 'selected' : ''}>${formatSpoolLabel(s)}</option>`).join('');
+        if (matchingSpools.length > 0 && currentManufacturerName) {
+            optionsHtml += `<optgroup label="Pro výrobce ${escapeHtml(currentManufacturerName)}">`;
+            optionsHtml += matchingSpools.map(s => `<option value="${s.id}" ${s.id == selectedId ? 'selected' : ''}>${escapeHtml(formatSpoolLabel(s))}</option>`).join('');
             optionsHtml += `</optgroup>`;
         }
 
@@ -116,7 +112,7 @@ export function renderSpoolInput(selectedId) {
             if (matchingSpools.length > 0 && currentManufacturerName) {
                 optionsHtml += `<optgroup label="${t('form.other')}">`;
             }
-            optionsHtml += otherSpools.map(s => `<option value="${s.id}" ${s.id == selectedId ? 'selected' : ''}>${formatSpoolLabel(s)}</option>`).join('');
+            optionsHtml += otherSpools.map(s => `<option value="${s.id}" ${s.id == selectedId ? 'selected' : ''}>${escapeHtml(formatSpoolLabel(s))}</option>`).join('');
             if (matchingSpools.length > 0 && currentManufacturerName) {
                 optionsHtml += `</optgroup>`;
             }
@@ -136,15 +132,15 @@ export function renderSpoolInput(selectedId) {
     return `
         <div class="w-full space-y-2">
             <div class="grid grid-cols-2 gap-2">
-                <input id="f-spool-color" type="text" value="${savedValues.color || ''}" placeholder="${t('form.colorInputPlaceholder')}" class="bg-slate-50 border-none rounded-xl p-3 font-bold">
-                <input id="f-spool-material" type="text" value="${savedValues.material || ''}" placeholder="${t('form.materialInputPlaceholder')}" class="bg-slate-50 border-none rounded-xl p-3 font-bold">
+                <input id="f-spool-color" type="text" value="${escapeHtml(savedValues.color)}" placeholder="${t('form.colorInputPlaceholder')}" class="bg-slate-50 border-none rounded-xl p-3 font-bold">
+                <input id="f-spool-material" type="text" value="${escapeHtml(savedValues.material)}" placeholder="${t('form.materialInputPlaceholder')}" class="bg-slate-50 border-none rounded-xl p-3 font-bold">
             </div>
             <div class="grid grid-cols-2 gap-2">
-                <input id="f-spool-diameter" type="number" value="${savedValues.diameter || ''}" placeholder="Vnější průměr (mm)" class="bg-slate-50 border-none rounded-xl p-3 font-bold">
-                <input id="f-spool-width" type="number" value="${savedValues.width || ''}" placeholder="Šířka (mm)" class="bg-slate-50 border-none rounded-xl p-3 font-bold">
+                <input id="f-spool-diameter" type="number" value="${escapeHtml(savedValues.diameter)}" placeholder="Vnější průměr (mm)" class="bg-slate-50 border-none rounded-xl p-3 font-bold">
+                <input id="f-spool-width" type="number" value="${escapeHtml(savedValues.width)}" placeholder="Šířka (mm)" class="bg-slate-50 border-none rounded-xl p-3 font-bold">
             </div>
-            <input id="f-spool-weight" type="number" value="${savedValues.weight || ''}" placeholder="Hmotnost (g) - zadejte, až když bude cívka prázdná" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
-            <input id="f-spool-desc" type="text" value="${savedValues.desc || ''}" placeholder="Popis (s otvory, s reliéfem...)" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
+            <input id="f-spool-weight" type="number" value="${escapeHtml(savedValues.weight)}" placeholder="Hmotnost (g) - zadejte, až když bude cívka prázdná" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
+            <input id="f-spool-desc" type="text" value="${escapeHtml(savedValues.desc)}" placeholder="Popis (s otvory, s reliéfem...)" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
             ${spoolTemplates.length > 0 ? `<button type="button" onclick="toggleSpoolField()" class="bg-slate-200 text-slate-500 p-3 rounded-xl font-bold w-full">zpět</button>` : ''}
         </div>
     `;

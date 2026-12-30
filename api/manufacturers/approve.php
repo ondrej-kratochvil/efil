@@ -10,8 +10,10 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -85,6 +87,7 @@ try {
         'name' => $nameToUse,
     ]);
 } catch (PDOException $e) {
+    error_log('eFil manufacturers/approve: ' . $e->getMessage());
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }

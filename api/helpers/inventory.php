@@ -54,8 +54,39 @@ function requireInventoryManageAccess(PDO $pdo, int $inventoryId, int $userId): 
 }
 
 /**
+ * Aktuální oprávnění uživatele k evidenci: owner, manage, write, read. Správce má manage všude.
+ *
+ * @return array{id: int, role: string, is_demo: int}|null Null, když přístup nemá
+ */
+function getInventoryAccess(PDO $pdo, int $inventoryId, int $userId): ?array
+{
+    $stmt = $pdo->prepare("
+        SELECT i.owner_id, i.is_demo, im.role AS member_role, u.role AS user_role
+        FROM inventories i
+        JOIN users u ON u.id = ?
+        LEFT JOIN inventory_members im ON im.inventory_id = i.id AND im.user_id = u.id
+        WHERE i.id = ?
+    ");
+    $stmt->execute([$userId, $inventoryId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$row) {
+        return null;
+    }
+
+    if ((int) $row['owner_id'] === $userId) {
+        $role = 'owner';
+    } elseif ($row['user_role'] === 'admin_efil') {
+        $role = 'manage';
+    } else {
+        $role = $row['member_role'];
+    }
+
+    return $role === null ? null : ['id' => $inventoryId, 'role' => $role, 'is_demo' => (int) $row['is_demo']];
+}
+
+/**
  * Returns the active inventory ID for the given user.
- * Uses $_SESSION['inventory_id'] if set; otherwise selects the first available
+ * Uses $_SESSION['inventory_id'] if set and the user still has access to it; otherwise selects the first available
  * inventory (owned or shared) and optionally stores it in session.
  *
  * @param PDO $pdo Database connection
@@ -67,7 +98,11 @@ function getInventoryIdForUser(PDO $pdo, int $userId, bool $updateSession = fals
 {
     $inventoryId = $_SESSION['inventory_id'] ?? null;
     if ($inventoryId !== null && $inventoryId !== '') {
-        return (int) $inventoryId;
+        if (getInventoryAccess($pdo, (int) $inventoryId, $userId) !== null) {
+            return (int) $inventoryId;
+        }
+        // Přístup mezitím skončil (odebrání z evidence, smazaná evidence)
+        unset($_SESSION['inventory_id'], $_SESSION['inventory_role'], $_SESSION['is_demo']);
     }
 
     // Prefer owned inventory over shared (same logic as login.php)

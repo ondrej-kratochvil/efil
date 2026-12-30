@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/api/helpers/headers.php';
+sendSecurityHeaders();
+
 // Zabránit cache HTML – při každém F5 se načte čerstvá stránka s aktuálním ?v= pro JS/CSS
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
@@ -9,6 +12,8 @@ $cssFile = __DIR__ . '/assets/css/main.css';
 $jsFile  = __DIR__ . '/assets/js/app.js';
 
 $cssVersion = is_file($cssFile) ? (string)filemtime($cssFile) : '1';
+$tailwindFile = __DIR__ . '/assets/css/tailwind.css';
+$tailwindVersion = is_file($tailwindFile) ? (string)filemtime($tailwindFile) : '1';
 $jsVersion  = is_file($jsFile) ? (string)filemtime($jsFile) : '1';
 ?>
 <!DOCTYPE html>
@@ -69,8 +74,8 @@ $jsVersion  = is_file($jsFile) ? (string)filemtime($jsFile) : '1';
             }
         })();
     </script>
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="" id="main-css">
+    <link rel="stylesheet" href="" id="tailwind-css">
     <script>
         // Nastavit absolutní cestu k CSS pomocí BASE_PATH + cache-busting verzí
         (function() {
@@ -80,6 +85,11 @@ $jsVersion  = is_file($jsFile) ? (string)filemtime($jsFile) : '1';
                 // Vždy použít absolutní cestu začínající /
                 const correctPath = basePath ? basePath + '/assets/css/main.css?v=<?= htmlspecialchars($cssVersion, ENT_QUOTES) ?>' : '/assets/css/main.css?v=<?= htmlspecialchars($cssVersion, ENT_QUOTES) ?>';
                 cssLink.href = correctPath;
+            }
+            // Tailwind až za main.css, stejné pořadí jako dřív při sestavování v prohlížeči
+            const tailwindLink = document.getElementById('tailwind-css');
+            if (tailwindLink) {
+                tailwindLink.href = (window.__BASE_PATH__ || '') + '/assets/css/tailwind.css?v=<?= htmlspecialchars($tailwindVersion, ENT_QUOTES) ?>';
             }
         })();
     </script>

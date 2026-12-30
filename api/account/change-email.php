@@ -8,8 +8,12 @@ declare(strict_types=1);
  * Body: { new_email, password }
  */
 
-session_start();
-require_once '../../config.php';
+require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
+
+startAppSession($pdo);
+requirePost();
 
 header('Content-Type: application/json');
 
@@ -29,8 +33,8 @@ if (!is_array($data)) {
     echo json_encode(['error' => 'Neplatný JSON']);
     exit;
 }
-$newEmail = trim($data['new_email'] ?? '');
-$password = $data['password'] ?? '';
+$newEmail = is_string($data['new_email'] ?? null) ? trim($data['new_email']) : '';
+$password = is_string($data['password'] ?? null) ? $data['password'] : '';
 
 // Validate input
 if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
@@ -40,6 +44,8 @@ if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
 }
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     // Get current user data
     $stmt = $pdo->prepare("SELECT email, password_hash FROM users WHERE id = ?");
     $stmt->execute([$userId]);
@@ -93,6 +99,7 @@ try {
     ]);
     
 } catch (PDOException $e) {
+    error_log('eFil account/change-email: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba serveru']);
 }

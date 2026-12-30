@@ -11,12 +11,16 @@ declare(strict_types=1);
  * If user doesn't exist: creates account without password and sends setup email
  */
 
-session_start();
-require_once '../../config.php';
-require_once '../helpers/inventory.php';
-require_once '../helpers/demo.php';
-require_once '../helpers/jwt.php';
-require_once '../helpers/email.php';
+require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/inventory.php';
+require_once __DIR__ . '/../helpers/demo.php';
+require_once __DIR__ . '/../helpers/jwt.php';
+require_once __DIR__ . '/../helpers/email.php';
+require_once __DIR__ . '/../helpers/rate_limit.php';
+
+startAppSession($pdo);
+requirePost();
 
 header('Content-Type: application/json');
 
@@ -43,7 +47,7 @@ if (!is_array($data)) {
     echo json_encode(['error' => 'Neplatná nebo prázdná data (očekává se JSON objekt)']);
     exit;
 }
-$email = trim($data['email'] ?? '');
+$email = is_string($data['email'] ?? null) ? trim($data['email']) : '';
 $role = $data['role'] ?? 'read';
 
 // Validate input
@@ -53,7 +57,7 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
-if (!in_array($role, ['read', 'write', 'manage'])) {
+if (!in_array($role, ['read', 'write', 'manage'], true)) {
     http_response_code(400);
     echo json_encode(['error' => 'Neplatná role']);
     exit;
@@ -62,6 +66,14 @@ if (!in_array($role, ['read', 'write', 'manage'])) {
 try {
     $inventory = requireInventoryManageAccess($pdo, (int) $inventoryId, (int) $userId);
     checkDemoModeAccess($pdo, (int) $userId, $inventory['is_demo'] ?? null, 'V demo režimu nelze upravovat přístupy uživatelů.');
+
+    // Pozvánka posílá e-mail na libovolnou adresu
+    if (rateLimitExceeded('invite|' . $userId, 20, 3600)) {
+        http_response_code(429);
+        echo json_encode(['error' => 'Příliš mnoho pozvánek. Zkuste to znovu za hodinu.']);
+        exit;
+    }
+    rateLimitHit('invite|' . $userId, 3600);
 
     // Check if user exists
     $stmt = $pdo->prepare("SELECT id, email, password_hash FROM users WHERE email = ?");
@@ -116,6 +128,7 @@ try {
 
     } else {
         // User doesn't exist - create account without password (transaction: rollback if email fails)
+        requireJwtSecret($jwtSecret);
         $pdo->beginTransaction();
         try {
             $stmt = $pdo->prepare("INSERT INTO users (email, password_hash, role) VALUES (?, NULL, 'user')");
@@ -132,7 +145,7 @@ try {
             $stmt = $pdo->prepare("INSERT INTO inventory_members (inventory_id, user_id, role) VALUES (?, ?, ?)");
             $stmt->execute([$inventoryId, $newUserId, $role]);
 
-            $token = generateJWT(['email' => $email, 'purpose' => 'setup_password'], $jwtSecret, 86400);
+            $token = generateJWT(['email' => $email, 'purpose' => 'setup_password', 'fp' => passwordFingerprint(null)], $jwtSecret, 86400);
             $baseUrl = getFullBaseUrl();
             $setupUrl = $baseUrl . '/reset-password?token=' . $token;
 
@@ -159,6 +172,7 @@ try {
     }
 
 } catch (PDOException $e) {
+    error_log('eFil users/add: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['error' => 'Chyba databáze: ' . $e->getMessage()]);
+    echo json_encode(['error' => 'Chyba databáze']);
 }

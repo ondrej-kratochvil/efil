@@ -1,9 +1,10 @@
 // Account view render function and handlers
-import { user } from '../state.js';
+import { user, setUser } from '../state.js';
 import { API_BASE, BASE_PATH } from '../config.js';
 import { showToast } from '../utils.js';
 import { router } from '../router.js';
 import { t } from '../i18n.js';
+import { escapeHtml } from '../escape.js';
 
 export function renderAccount(v) {
     const container = document.createElement('div');
@@ -14,7 +15,7 @@ export function renderAccount(v) {
             <div class="space-y-2 text-sm">
                 <div class="flex justify-between py-2 border-b border-slate-100">
                     <span class="text-slate-500 font-medium">${t('account.email')}</span>
-                    <span class="font-bold">${user?.email || t('account.notLoaded')}</span>
+                    <span class="font-bold">${escapeHtml(user?.email || t('account.notLoaded'))}</span>
                 </div>
                 <div class="flex justify-between py-2 border-b border-slate-100">
                     <span class="text-slate-500 font-medium">${t('account.role')}</span>
@@ -32,7 +33,7 @@ export function renderAccount(v) {
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase mb-1">${t('account.newPassword')}</label>
-                    <input type="password" name="new_password" autocomplete="new-password" required minlength="6" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
+                    <input type="password" name="new_password" autocomplete="new-password" required minlength="8" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
                 </div>
                 <button type="submit" class="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-lg shadow-indigo-200">${t('account.changePasswordButton')}</button>
             </form>
@@ -126,7 +127,7 @@ export async function handleChangeEmail(e) {
 
         if (res.ok) {
             showToast(t('account.emailChanged'));
-            if (window.user) window.user.email = fd.get('new_email');
+            if (user) setUser({ ...user, email: fd.get('new_email') });
             e.target.reset();
             if (window.render) window.render();
         } else {
@@ -168,7 +169,7 @@ export async function handleDeleteAccount(e) {
 
         if (res.ok) {
             showToast(t('account.accountDeleted'));
-            if (window.user) window.user = null;
+            setUser(null);
             router.push(BASE_PATH + '/');
         } else {
             showToast(data.error || t('account.errorDeleteAccount'));

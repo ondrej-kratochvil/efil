@@ -4,6 +4,7 @@ import { showToast } from '../utils.js';
 import { loadData } from '../api.js';
 import { router } from '../router.js';
 import { t } from '../i18n.js';
+import { escapeHtml } from '../escape.js';
 
 export async function renderInventorySwitch(v) {
     const container = document.createElement('div');
@@ -33,12 +34,12 @@ export async function renderInventorySwitch(v) {
                         ${inv.is_current ? 'disabled' : ''}>
                         <div class="text-left">
                             <div class="font-bold text-slate-900 flex items-center gap-2">
-                                ${inv.name || t('inventorySwitch.inventoryLabel', { id: inv.id })}
+                                ${escapeHtml(inv.name || t('inventorySwitch.inventoryLabel', { id: inv.id }))}
                                 ${inv.is_current ? `<span class="text-xs bg-indigo-600 text-white px-2 py-0.5 rounded font-bold">${t('inventorySwitch.active')}</span>` : ''}
                                 ${inv.is_demo ? `<span class="text-xs bg-amber-100 text-amber-600 px-2 py-0.5 rounded font-bold">${t('inventorySwitch.demo')}</span>` : ''}
                             </div>
                             <div class="text-xs text-slate-500 mt-1">
-                                ${inv.is_owner ? `<span class="bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded font-bold">${t('inventorySwitch.owner')}</span>` : `<span>${roleKeys[inv.role] ? t(roleKeys[inv.role]) : inv.role}</span>`}
+                                ${inv.is_owner ? `<span class="bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded font-bold">${t('inventorySwitch.owner')}</span>` : `<span>${roleKeys[inv.role] ? t(roleKeys[inv.role]) : escapeHtml(inv.role)}</span>`}
                             </div>
                         </div>
                         ${!inv.is_current ? `

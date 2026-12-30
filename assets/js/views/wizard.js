@@ -5,6 +5,7 @@ import { BASE_PATH } from '../config.js';
 import { formatKg, getContrast, getAvgCzkPerKg } from '../utils.js';
 import { colorPalette } from '../colors.js';
 import { t, getCurrencyPerKg } from '../i18n.js';
+import { escapeHtml } from '../escape.js';
 
 export function renderMaterials(v) {
     const grid = document.createElement('div'); 
@@ -46,7 +47,7 @@ export function renderMaterials(v) {
         const count = stats[m].count;
         const avgCzkPerKg = getAvgCzkPerKg(stats[m].items);
         const avgPriceHtml = avgCzkPerKg != null ? `<div class="text-[10px] font-bold text-slate-400 absolute bottom-2 right-2">x̄ ${avgCzkPerKg} ${getCurrencyPerKg()}</div>` : '';
-        card.innerHTML = `<div class="text-[10px] font-bold text-slate-400 absolute top-2 left-2">${count} ${t('common.pcs')}</div><div class="text-[10px] font-bold text-slate-400 absolute top-2 right-2">${formatKg(stats[m].g)}</div>${avgPriceHtml}<div class="text-base font-black uppercase tracking-tight">${m}</div>`;
+        card.innerHTML = `<div class="text-[10px] font-bold text-slate-400 absolute top-2 left-2">${count} ${t('common.pcs')}</div><div class="text-[10px] font-bold text-slate-400 absolute top-2 right-2">${formatKg(stats[m].g)}</div>${avgPriceHtml}<div class="text-base font-black uppercase tracking-tight">${escapeHtml(m)}</div>`;
         grid.appendChild(card);
     });
     // "+" pro přidání nového filamentu (bez předvyplnění)
@@ -87,7 +88,7 @@ export function renderColors(v) {
         };
         const avgCzkPerKg = getAvgCzkPerKg(info.items);
         const avgPriceHtml = avgCzkPerKg != null ? `<div class="text-[10px] font-bold absolute bottom-2 right-2 opacity-70">x̄ ${avgCzkPerKg} ${getCurrencyPerKg()}</div>` : '';
-        card.innerHTML = `<div class="text-[10px] font-bold absolute top-2 left-2 opacity-70">${info.count} ${t('common.pcs')}</div><div class="text-[10px] font-bold absolute top-2 right-2 opacity-70">${formatKg(info.g)}</div>${avgPriceHtml}<div class="text-[13px] font-black uppercase px-1">${c}</div>`;
+        card.innerHTML = `<div class="text-[10px] font-bold absolute top-2 left-2 opacity-70">${info.count} ${t('common.pcs')}</div><div class="text-[10px] font-bold absolute top-2 right-2 opacity-70">${formatKg(info.g)}</div>${avgPriceHtml}<div class="text-[13px] font-black uppercase px-1">${escapeHtml(c)}</div>`;
         grid.appendChild(card);
     });
     // "+" pro přidání nového filamentu (předvyplní se materiál, pokud je vyfiltrovaný)
@@ -152,10 +153,10 @@ export function renderDetails(v) {
                 };
                 groupCard.innerHTML = `
                     <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-full border-2 border-indigo-300 shadow-inner" style="background-color: ${firstItem.hex}"></div>
+                        <div class="w-10 h-10 rounded-full border-2 border-indigo-300 shadow-inner" style="background-color: ${escapeHtml(firstItem.hex)}"></div>
                         <div>
-                            <div class="font-bold text-slate-900 flex items-center gap-2">${firstItem.man}</div>
-                            <div class="text-xs text-slate-500 font-medium uppercase mt-0.5">${firstItem.mat} • ${firstItem.color}${priceSuffix}</div>
+                            <div class="font-bold text-slate-900 flex items-center gap-2">${escapeHtml(firstItem.man || '-')}</div>
+                            <div class="text-xs text-slate-500 font-medium uppercase mt-0.5">${escapeHtml(firstItem.mat)} • ${escapeHtml(firstItem.color)}${priceSuffix}</div>
                             <div class="text-[10px] text-indigo-600 font-bold mt-1 uppercase">${items.length} ${t('wizard.spoolsCount')}</div>
                         </div>
                     </div>
@@ -177,11 +178,11 @@ export function renderDetails(v) {
                     };
                     card.innerHTML = `
                         <div class="flex items-center gap-4">
-                            <div class="w-10 h-10 rounded-full border border-slate-100 shadow-inner" style="background-color: ${item.hex}"></div>
+                            <div class="w-10 h-10 rounded-full border border-slate-100 shadow-inner" style="background-color: ${escapeHtml(item.hex)}"></div>
                             <div>
-                                <div class="font-bold text-slate-900 flex items-center gap-2">${item.man}</div>
-                                <div class="text-xs text-slate-500 font-medium uppercase mt-0.5">${item.mat} • ${item.color}${priceSuffix}</div>
-                                <div class="text-[10px] text-indigo-500 font-bold mt-1 uppercase">${item.loc ? `${item.loc} | ` : ''}#${item.user_display_id || item.id}</div>
+                                <div class="font-bold text-slate-900 flex items-center gap-2">${escapeHtml(item.man || '-')}</div>
+                                <div class="text-xs text-slate-500 font-medium uppercase mt-0.5">${escapeHtml(item.mat)} • ${escapeHtml(item.color)}${priceSuffix}</div>
+                                <div class="text-[10px] text-indigo-500 font-bold mt-1 uppercase">${item.loc ? `${escapeHtml(item.loc)} | ` : ''}#${item.user_display_id || item.id}</div>
                             </div>
                         </div>
                         <div onclick="event.stopPropagation(); window.openConsume(${item.id})" class="text-2xl font-black text-indigo-600 leading-none bg-indigo-50 px-4 py-3 rounded-lg hover:bg-indigo-100 transition-colors cursor-pointer">${item.g}<span class="text-sm ml-1">g</span></div>

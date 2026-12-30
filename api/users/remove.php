@@ -8,11 +8,14 @@ declare(strict_types=1);
  * Body: { user_id }
  */
 
-session_start();
-require_once '../../config.php';
-require_once '../helpers/inventory.php';
-require_once '../helpers/demo.php';
-require_once '../helpers/email.php';
+require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/inventory.php';
+require_once __DIR__ . '/../helpers/demo.php';
+require_once __DIR__ . '/../helpers/email.php';
+
+startAppSession($pdo);
+requirePost();
 
 header('Content-Type: application/json');
 
@@ -76,6 +79,10 @@ try {
         exit;
     }
 
+    // Odebraný člen mohl znát kód pozvánky, příští sdílení vytvoří nový
+    $stmt = $pdo->prepare("DELETE FROM inventory_access WHERE inventory_id = ?");
+    $stmt->execute([$inventoryId]);
+
     // Send notification email
     if ($targetUser) {
         sendRemovalEmail($targetUser['email'], $inventory['name'], $smtpConfig);
@@ -87,6 +94,7 @@ try {
     ]);
 
 } catch (PDOException $e) {
+    error_log('eFil users/remove: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba databáze']);
 }

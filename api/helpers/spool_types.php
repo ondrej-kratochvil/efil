@@ -193,3 +193,23 @@ function isSpoolTypeInUse(PDO $pdo, int $spoolTypeId): bool
     $stmt->execute([$spoolTypeId]);
     return $stmt->fetchColumn() !== false;
 }
+
+/**
+ * Smí uživatel typ cívky použít? Veřejný, vlastní, nebo už použitý v evidenci, se kterou pracuje.
+ */
+function isSpoolTypeAvailable(PDO $pdo, int $spoolTypeId, int $userId, int $inventoryId): bool
+{
+    $stmt = $pdo->prepare("
+        SELECT 1 FROM spool_types
+        WHERE spool_type_id = ? AND approved = 1 AND invalidated_at IS NULL AND (public = 1 OR created_by = ?)
+        LIMIT 1
+    ");
+    $stmt->execute([$spoolTypeId, $userId]);
+    if ($stmt->fetchColumn() !== false) {
+        return true;
+    }
+    $stmt = $pdo->prepare("SELECT 1 FROM filaments WHERE inventory_id = ? AND spool_type_id = ? LIMIT 1");
+    $stmt->execute([$inventoryId, $spoolTypeId]);
+
+    return $stmt->fetchColumn() !== false;
+}

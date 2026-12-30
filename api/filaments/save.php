@@ -2,10 +2,15 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
 require_once __DIR__ . '/../helpers/demo.php';
 require_once __DIR__ . '/../helpers/manufacturers.php';
+require_once __DIR__ . '/../helpers/spool_types.php';
+require_once __DIR__ . '/../helpers/inventory.php';
+require_once __DIR__ . '/../helpers/date_validation.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -33,29 +38,18 @@ if (!is_array($input)) {
 }
 $userId = $_SESSION['user_id'];
 
-// Get user's inventory (owned or shared with write/manage permission)
-$sql = "
-    SELECT i.id, i.is_demo, 'owner' as role
-    FROM inventories i
-    WHERE i.owner_id = ?
-    UNION
-    SELECT i.id, i.is_demo, im.role
-    FROM inventories i
-    JOIN inventory_members im ON i.id = im.inventory_id
-    WHERE im.user_id = ? AND im.role IN ('write', 'manage')
-    LIMIT 1
-";
-$stmtInv = $pdo->prepare($sql);
-$stmtInv->execute([$userId, $userId]);
-$inv = $stmtInv->fetch();
+// Zapisuje se do evidence, na kterou je uživatel přepnutý
+$inventoryId = getInventoryIdForUser($pdo, (int) $userId);
+$inv = $inventoryId !== null ? getInventoryAccess($pdo, $inventoryId, (int) $userId) : null;
 
-if (!$inv) {
+if ($inv === null) {
     jsonResponse(['error' => 'No inventory found or insufficient permissions'], 404);
 }
+if ($inv['role'] === 'read') {
+    jsonResponse(['error' => 'V této evidenci máte jen právo ke čtení.'], 403);
+}
 
-$inventoryId = $inv['id'];
-
-checkDemoModeAccess($pdo, (int) $userId, $inv['is_demo'] ?? null);
+checkDemoModeAccess($pdo, (int) $userId, $inv['is_demo']);
 
 // Determine if Update or Create
 $id = $input['id'] ?? null;
@@ -77,13 +71,29 @@ $spoolId = !empty($input['spool_id']) ? (int)$input['spool_id'] : null;
 if (!$mat || !$color) {
     jsonResponse(['error' => 'Missing required fields'], 400);
 }
+if (!is_string($hex) || !preg_match('/^#[0-9a-fA-F]{6}$/', $hex)) {
+    jsonResponse(['error' => 'Neplatná barva. Použijte formát #RRGGBB.'], 400);
+}
+if ($weight < 0) {
+    jsonResponse(['error' => 'Hmotnost nesmí být záporná.'], 400);
+}
+if ($date !== null) {
+    $date = validateConsumptionDate((string) $date);
+    if ($date === null) {
+        jsonResponse(['error' => 'Neplatné datum nákupu.'], 400);
+    }
+}
+foreach ([[$mat, 50], [$man, 255], [$color, 255], [$seller, 255]] as [$text, $maxLength]) {
+    if (!is_scalar($text) || mb_strlen((string) $text) > $maxLength) {
+        jsonResponse(['error' => 'Některý údaj je příliš dlouhý.'], 400);
+    }
+}
 
 try {
     // Resolve manufacturer_id: z man_id nebo z man (název – najít / vytvořit)
     $manufacturerId = null;
     if ($manId !== null) {
-        $nameCheck = getManufacturerName($pdo, $manId, $userId);
-        if ($nameCheck === null) {
+        if (!isManufacturerAvailable($pdo, $manId, (int) $userId, $inventoryId)) {
             jsonResponse(['error' => 'Výrobce s tímto ID neexistuje nebo není k dispozici.'], 400);
         }
         $manufacturerId = $manId;
@@ -120,6 +130,10 @@ try {
                 throw $e;
             }
         }
+    }
+
+    if ($spoolId !== null && !isSpoolTypeAvailable($pdo, $spoolId, (int) $userId, $inventoryId)) {
+        jsonResponse(['error' => 'Typ cívky s tímto ID neexistuje nebo není k dispozici.'], 400);
     }
 
     if ($id) {
@@ -191,5 +205,6 @@ try {
     }
 
 } catch (Exception $e) {
-    jsonResponse(['error' => 'Server error: ' . $e->getMessage()], 500);
+    error_log('eFil filaments/save: ' . $e->getMessage());
+    jsonResponse(['error' => 'Server error'], 500);
 }

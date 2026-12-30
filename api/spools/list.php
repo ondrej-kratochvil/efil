@@ -7,9 +7,11 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
 require_once __DIR__ . '/../helpers/spool_types.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -74,6 +76,7 @@ try {
     echo json_encode($spools);
 
 } catch (PDOException $e) {
+    error_log('eFil spools/list: ' . $e->getMessage());
     $msg = $e->getMessage();
     if (stripos($msg, 'spool_types') !== false && (stripos($msg, "doesn't exist") !== false || stripos($msg, 'exist') !== false)) {
         http_response_code(503);

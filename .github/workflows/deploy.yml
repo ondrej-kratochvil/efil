@@ -1,0 +1,60 @@
+name: Nasazení
+
+# Zatím jen ruční spuštění. Automatické nasazení po testech se zapne až po porovnání
+# souborů na serveru s repozitářem (server může mít novější nebo jiné soubory).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nasazeni
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Kontrola nastavení
+        env:
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          for name in SSH_HOST SSH_USER SSH_PORT DEPLOY_PATH KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then echo "Chybí secret pro $name"; exit 1; fi
+          done
+      - name: Nahrání souborů
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy ~/.ssh/known_hosts
+          rsync -rlptz --itemize-changes \
+            --include='/api/***' --include='/assets/***' \
+            --include='/index.php' --include='/config.php' \
+            --include='/.htaccess' --include='/.user.ini' \
+            --exclude='*' \
+            -e "ssh -i $HOME/.ssh/deploy -p $SSH_PORT -o StrictHostKeyChecking=yes" \
+            ./ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
+          rm -f ~/.ssh/deploy
+      - name: Kontrola živé stránky
+        run: |
+          curl -fsS --retry 3 https://efil.sensio.cz/ | grep -q '</html>'
+          curl -fsS --retry 3 https://efil.sensio.cz/api/auth/me.php | grep -q '"authenticated"'
+          for path in .env config.php database/schema.sql api/helpers/session.php; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://efil.sensio.cz/$path")
+            if [ "$code" != 403 ]; then echo "$path vrací $code místo 403"; exit 1; fi
+          done

@@ -2,10 +2,12 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+
+startAppSession($pdo);
+requirePost();
 
 header('Content-Type: application/json');
-session_start();
-
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -95,6 +97,7 @@ try {
     ]);
 
 } catch (Exception $e) {
+    error_log('eFil inventory/switch: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['error' => 'Server error: ' . $e->getMessage()]);
+    echo json_encode(['error' => 'Server error']);
 }
