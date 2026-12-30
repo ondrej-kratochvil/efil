@@ -42,14 +42,15 @@
     RewriteRule ^(.*)$ index.php [L]
 </IfModule>
 
-# Bezpečnostní hlavičky. 'unsafe-inline' u skriptů vyžadují obsluhy onclick v šablonách.
+# Bezpečnostní hlavičky pro statické soubory; stejné posílá PHP (api/helpers/headers.php),
+# protože při PHP přes CGI se odtud nemusí použít. 'unsafe-inline' u skriptů vyžadují obsluhy onclick v šablonách.
 <IfModule mod_headers.c>
-    Header always set X-Content-Type-Options "nosniff"
-    Header always set X-Frame-Options "SAMEORIGIN"
-    Header always set Referrer-Policy "strict-origin-when-cross-origin"
-    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    Header always set Strict-Transport-Security "max-age=31536000"
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header set Strict-Transport-Security "max-age=31536000"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 
     # Moduly JS se načítají bez verze v adrese, po nasazení se musí ověřit znovu
     <FilesMatch "\.(js|css|json)$">

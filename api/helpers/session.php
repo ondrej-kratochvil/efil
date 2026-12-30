@@ -6,6 +6,8 @@ declare(strict_types=1);
  * požadavku, nastavení session cookie a ověření přihlášeného uživatele proti DB.
  */
 
+require_once __DIR__ . '/headers.php';
+
 /**
  * Odešle JSON odpověď a ukončí skript.
  *
@@ -30,6 +32,8 @@ function startAppSession(PDO $pdo): void
         error_log('eFil API: ' . $e);
         sendJson(['error' => 'Chyba serveru'], 500);
     });
+
+    sendSecurityHeaders();
 
     if (!isSameOriginRequest($_SERVER)) {
         sendJson(['error' => 'Požadavek z cizího webu byl odmítnut'], 403);

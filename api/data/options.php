@@ -101,8 +101,8 @@ try {
     }
 
     $result = [
-        'materials' => is_array($materials) && isset($materials['top']) ? $materials : array_values($materials),
-        'manufacturers' => is_array($manufacturers) && isset($manufacturers['top']) ? $manufacturers : array_values($manufacturers),
+        'materials' => isset($materials['top']) ? $materials : array_values($materials),
+        'manufacturers' => isset($manufacturers['top']) ? $manufacturers : array_values($manufacturers),
         'locations' => array_values($locations),
         'sellers' => array_values($sellers),
     ];

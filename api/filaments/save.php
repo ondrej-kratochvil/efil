@@ -49,7 +49,7 @@ if ($inv['role'] === 'read') {
     jsonResponse(['error' => 'V této evidenci máte jen právo ke čtení.'], 403);
 }
 
-checkDemoModeAccess($pdo, (int) $userId, $inv['is_demo'] ?? null);
+checkDemoModeAccess($pdo, (int) $userId, $inv['is_demo']);
 
 // Determine if Update or Create
 $id = $input['id'] ?? null;

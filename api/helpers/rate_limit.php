@@ -13,7 +13,7 @@ function rateLimitFile(string $key): string
 }
 
 /**
- * @param int[] $times
+ * @param array<mixed> $times
  * @return int[]
  */
 function rateLimitRecent(array $times, int $windowSeconds, int $now): array

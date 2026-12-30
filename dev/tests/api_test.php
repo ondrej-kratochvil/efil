@@ -135,6 +135,8 @@ try {
         [$code] = $anon->request($page);
         check("stránka /$page", $code === 200 && str_contains($anon->body, '</html>') && !preg_match('/(Warning|Notice|Deprecated|Fatal error):/', $anon->body), $code);
     }
+    check('bezpečnostní hlavičky', (bool) preg_match('/Content-Security-Policy: .*frame-ancestors/i', $anon->rawHeaders) && str_contains($anon->rawHeaders, 'nosniff'));
+    check('stránka nenačítá cizí skripty', !preg_match('#<script[^>]+src="https?://#', $anon->body));
     $endpoints = [];
     foreach (glob("$root/api/*/*.php") as $file) {
         $name = str_replace('\\', '/', substr($file, strlen($root) + 1));

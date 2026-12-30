@@ -35,7 +35,7 @@ if (!isset($data['id'])) {
 }
 
 try {
-    $consumptionId = isset($data['id']) ? (int) $data['id'] : 0;
+    $consumptionId = (int) $data['id'];
     if ($consumptionId <= 0) {
         http_response_code(400);
         echo json_encode(['error' => 'Invalid consumption ID']);

@@ -1,7 +1,7 @@
 # Build Instructions - Tailwind CSS
 
 ## Problém
-Aplikace aktuálně používá Tailwind CSS přes CDN (`https://cdn.tailwindcss.com`), což není vhodné pro produkci.
+Aplikace používá sestavený soubor `assets/css/tailwind.css` (CDN se už nenačítá). Po změně tříd v šablonách spusťte `npm ci --ignore-scripts` a `npm run build:css` a výsledek commitněte, CI kontroluje, že odpovídá.
 
 ## Řešení
 Přesunout na lokální build proces pomocí Tailwind CLI.

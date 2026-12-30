@@ -24,7 +24,7 @@ if (ini_get("session.use_cookies")) {
         'domain' => $cookieParams['domain'],
         'secure' => $cookieParams['secure'],
         'httponly' => $cookieParams['httponly'],
-        'samesite' => $cookieParams['samesite'] ?? 'Lax',
+        'samesite' => $cookieParams['samesite'],
     ];
     setcookie($sessionName, '', $options);
 }
