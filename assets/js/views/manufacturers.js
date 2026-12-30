@@ -4,12 +4,7 @@ import { API_BASE } from '../config.js';
 import { showToast } from '../utils.js';
 import { loadData } from '../api.js';
 import { t } from '../i18n.js';
-
-function escapeHtml(s) {
-    const div = document.createElement('div');
-    div.textContent = s;
-    return div.innerHTML;
-}
+import { escapeHtml } from '../escape.js';
 
 export async function renderManufacturers(container) {
     const isAdmin = user && user.role === 'admin_efil';
@@ -53,7 +48,7 @@ export async function renderManufacturers(container) {
                 ${list.length === 0
                     ? `<p class="text-slate-400 text-center py-4">${t('manufacturers.noManufacturers')}</p>`
                     : list.map(m => {
-                        const nameAttr = String(m.name).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                        const nameAttr = escapeHtml(m.name);
                         return `
                     <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl" data-manufacturer-id="${m.id}" data-manufacturer-name="${nameAttr}">
                         <div class="font-bold text-slate-800">${escapeHtml(m.name)}</div>

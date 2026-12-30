@@ -6,6 +6,7 @@ import { loadData } from '../api.js';
 import { router } from '../router.js';
 import { t } from '../i18n.js';
 import { renderFieldInput, renderSpoolInput, updateWeightInfo, restoreFormValues } from './form.js';
+import { escapeHtml } from '../escape.js';
 
 // Asynchronní vstupní bod pro zobrazení formuláře (nový i editace)
 export async function renderFormAsync(v) {
@@ -142,9 +143,9 @@ export function renderForm(v) {
                 }).join('')}
             </div>
             <div class="flex gap-2">
-                <input id="f-hex" type="hidden" value="${item.hex}">
-                <div class="w-16 h-12 rounded-xl border-2 border-slate-200" style="background-color: ${item.hex}" id="color-preview"></div>
-                <input id="f-color" type="text" value="${item.color}" placeholder="${t('form.colorNamePlaceholder')}" class="flex-1 bg-slate-50 border-none rounded-xl p-3 font-bold">
+                <input id="f-hex" type="hidden" value="${escapeHtml(item.hex)}">
+                <div class="w-16 h-12 rounded-xl border-2 border-slate-200" style="background-color: ${escapeHtml(item.hex)}" id="color-preview"></div>
+                <input id="f-color" type="text" value="${escapeHtml(item.color)}" placeholder="${t('form.colorNamePlaceholder')}" class="flex-1 bg-slate-50 border-none rounded-xl p-3 font-bold">
             </div>
         </div>
         <div class="field-container">
@@ -158,7 +159,7 @@ export function renderForm(v) {
                     <option value="netto" ${!state.weightMode || state.weightMode === 'netto' ? 'selected' : ''}>${t('form.withoutSpool')}</option>
                     <option value="gross" ${state.weightMode === 'gross' ? 'selected' : ''}>${t('form.withSpool')}</option>
                 </select>
-                <input id="f-g" type="number" value="${item.g}" class="flex-1 bg-slate-50 border-none rounded-xl p-3 font-bold" placeholder="${t('form.weightPlaceholder')}">
+                <input id="f-g" type="number" value="${escapeHtml(item.g)}" class="flex-1 bg-slate-50 border-none rounded-xl p-3 font-bold" placeholder="${t('form.weightPlaceholder')}">
             </div>
             <div id="f-weight-info" class="text-[9px] text-slate-400 mt-1"></div>
         </div>
@@ -175,7 +176,7 @@ export function renderForm(v) {
         </div>
         <div class="field-container">
             <label class="text-[10px] font-bold text-slate-400 uppercase">${t('form.filamentNumber')}</label>
-            <input id="f-user_display_id" type="number" value="${item.user_display_id || ''}" min="1" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold" placeholder="${t('form.filamentNumberPlaceholder')}">
+            <input id="f-user_display_id" type="number" value="${escapeHtml(item.user_display_id || '')}" min="1" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold" placeholder="${t('form.filamentNumberPlaceholder')}">
             <div class="text-[9px] text-slate-400 mt-1">${t('form.filamentNumberHint')}</div>
         </div>
 
@@ -184,11 +185,11 @@ export function renderForm(v) {
             <div class="grid grid-cols-2 gap-4">
                 <div class="field-container">
                     <label class="text-[10px] font-bold text-slate-400 uppercase">${t('form.price')}</label>
-                    <input id="f-price" type="number" value="${item.price || ''}" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
+                    <input id="f-price" type="number" value="${escapeHtml(item.price || '')}" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
                 </div>
                 <div class="field-container">
                     <label class="text-[10px] font-bold text-slate-400 uppercase">${t('form.purchaseDate')}</label>
-                    <input id="f-date" type="date" value="${item.date || ''}" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
+                    <input id="f-date" type="date" value="${escapeHtml(item.date || '')}" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
                 </div>
             </div>
              <div class="field-container"><label class="text-[10px] font-bold text-slate-400 uppercase">${t('form.seller')}</label><div class="input-group">${renderFieldInput('seller', sellers, item.seller)}</div></div>

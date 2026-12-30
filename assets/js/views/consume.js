@@ -4,6 +4,7 @@ import { API_BASE, BASE_PATH } from '../config.js';
 import { router } from '../router.js';
 import { showToast } from '../utils.js';
 import { loadData } from '../api.js';
+import { escapeHtml } from '../escape.js';
 
 export async function renderConsume(v) {
     const currentConsumeId = state.consumeId;
@@ -16,13 +17,12 @@ export async function renderConsume(v) {
     const isUsed = state.consumeMode === 'used';
     const hasSpool = !!item.spool_id;
     const spoolWeight = item.spool_weight || 0;
-    const grossWeight = item.g + spoolWeight;
 
     const container = document.createElement('div');
     container.className = "bg-white p-6 rounded-3xl shadow-sm border border-slate-200 max-w-lg mx-auto space-y-6";
     container.innerHTML = `
         <div class="text-center">
-            <h2 class="text-xl font-black text-slate-800">${item.mat} ${item.color}</h2>
+            <h2 class="text-xl font-black text-slate-800">${escapeHtml(item.mat)} ${escapeHtml(item.color)}</h2>
             <div class="text-sm text-slate-500 font-bold uppercase mt-1">Aktuálně: ${item.g}g (Netto)</div>
         </div>
 
@@ -105,7 +105,7 @@ export async function renderConsume(v) {
                             <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg text-sm">
                                 <div class="flex-1">
                                     <div class="font-bold text-slate-800">${h.consumed_weight}g</div>
-                                    <div class="text-xs text-slate-500">${h.consumption_date}${h.note ? ` • ${h.note}` : ''}</div>
+                                    <div class="text-xs text-slate-500">${escapeHtml(h.consumption_date)}${h.note ? ` • ${escapeHtml(h.note)}` : ''}</div>
                                 </div>
                                 <button onclick="editConsumption(${h.id})" class="text-indigo-600 font-bold text-xs hover:underline mr-2">Upravit</button>
                             </div>
@@ -147,7 +147,7 @@ export async function editConsumption(consumptionId) {
                 <div class="space-y-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Filament</label>
-                        <div class="text-sm font-bold text-slate-600">${consumption.manufacturer} ${consumption.material} ${consumption.color}</div>
+                        <div class="text-sm font-bold text-slate-600">${escapeHtml(consumption.manufacturer)} ${escapeHtml(consumption.material)} ${escapeHtml(consumption.color)}</div>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-400 uppercase mb-1">${isCorrection ? 'Korekce (g)' : 'Spotřebováno (g)'}</label>
@@ -156,11 +156,11 @@ export async function editConsumption(consumptionId) {
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Datum</label>
-                        <input id="edit-consumption-date" type="date" value="${consumption.consumption_date}" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
+                        <input id="edit-consumption-date" type="date" value="${escapeHtml(consumption.consumption_date)}" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Poznámka</label>
-                        <input id="edit-consumption-note" type="text" value="${consumption.note || ''}" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
+                        <input id="edit-consumption-note" type="text" value="${escapeHtml(consumption.note)}" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
                     </div>
                 </div>
                 <div class="flex gap-3 mt-6">

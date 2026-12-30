@@ -145,11 +145,11 @@ export function renderAuth(v) {
             <form onsubmit="handleResetPassword(event)" class="flex flex-col gap-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase mb-1">${t('auth.newPassword')}</label>
-                    <input type="password" name="password" autocomplete="new-password" required minlength="6" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold" placeholder="Alespoň 6 znaků">
+                    <input type="password" name="password" autocomplete="new-password" required minlength="8" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold" placeholder="Alespoň 8 znaků">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase mb-1">${t('auth.confirmPassword')}</label>
-                    <input type="password" name="password_confirm" autocomplete="new-password" required minlength="6" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold" placeholder="Zadejte znovu">
+                    <input type="password" name="password_confirm" autocomplete="new-password" required minlength="8" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold" placeholder="Zadejte znovu">
                 </div>
                 <button type="submit" class="mt-2 w-full py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-lg shadow-indigo-200 active:scale-95 transition-transform">
                     ${t('auth.setPassword')}

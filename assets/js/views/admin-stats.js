@@ -1,6 +1,7 @@
 // Admin stats view render function
 import { API_BASE } from '../config.js';
 import { t } from '../i18n.js';
+import { escapeHtml } from '../escape.js';
 
 export async function renderAdminStats(v) {
     const container = document.createElement('div');
@@ -16,7 +17,7 @@ export async function renderAdminStats(v) {
             const err = await res.json();
             container.innerHTML = `
                 <div class="bg-red-50 p-6 rounded-3xl border border-red-200">
-                    <p class="text-red-600 font-bold">${err.error || t('adminStats.insufficientPermissions')}</p>
+                    <p class="text-red-600 font-bold">${escapeHtml(err.error || t('adminStats.insufficientPermissions'))}</p>
                     <button onclick="window.resetApp()" class="mt-4 w-full py-3 bg-slate-100 text-slate-600 rounded-xl font-bold">${t('adminStats.back')}</button>
                 </div>
             `;
@@ -72,7 +73,7 @@ export async function renderAdminStats(v) {
                                     ${idx + 1}
                                 </div>
                                 <div>
-                                    <div class="font-bold text-slate-800">${inv.name || t('inventorySwitch.inventoryLabel', { id: inv.id })}</div>
+                                    <div class="font-bold text-slate-800">${escapeHtml(inv.name || t('inventorySwitch.inventoryLabel', { id: inv.id }))}</div>
                                     <div class="text-xs text-slate-500">${t('adminStats.filamentsCount', { count: inv.filament_count })} • ${Math.round(inv.total_weight / 1000 * 10) / 10} kg</div>
                                 </div>
                             </div>
@@ -89,7 +90,7 @@ export async function renderAdminStats(v) {
                         return `
                         <div class="space-y-1">
                             <div class="flex items-center justify-between text-sm">
-                                <span class="font-bold text-slate-700">${mat.material}</span>
+                                <span class="font-bold text-slate-700">${escapeHtml(mat.material)}</span>
                                 <span class="text-slate-500">${mat.count}× • ${Math.round(mat.total_weight / 1000 * 10) / 10} kg</span>
                             </div>
                             <div class="w-full bg-slate-100 rounded-full h-2">
@@ -117,14 +118,14 @@ export async function renderAdminStats(v) {
                     <tbody>
                         ${stats.recent_activity.length === 0 ? `<tr><td colspan="5" class="py-4 text-slate-400 text-center">${t('adminStats.noActivity')}</td></tr>` : stats.recent_activity.map(act => `
                             <tr class="border-b border-slate-100">
-                                <td class="py-3 text-slate-600">${act.consumption_date}</td>
+                                <td class="py-3 text-slate-600">${escapeHtml(act.consumption_date)}</td>
                                 <td class="py-3">
-                                    <div class="font-bold text-slate-800">${act.manufacturer}</div>
-                                    <div class="text-xs text-slate-500">${act.material} • ${act.color}</div>
+                                    <div class="font-bold text-slate-800">${escapeHtml(act.manufacturer || '-')}</div>
+                                    <div class="text-xs text-slate-500">${escapeHtml(act.material)} • ${escapeHtml(act.color)}</div>
                                 </td>
                                 <td class="py-3 font-bold text-indigo-600">${act.consumed_weight}g</td>
-                                <td class="py-3 text-slate-600">${act.inventory_name || '-'}</td>
-                                <td class="py-3 text-slate-500 text-xs">${act.user_email || '-'}</td>
+                                <td class="py-3 text-slate-600">${escapeHtml(act.inventory_name || '-')}</td>
+                                <td class="py-3 text-slate-500 text-xs">${escapeHtml(act.user_email || '-')}</td>
                             </tr>
                         `).join('')}
                     </tbody>
