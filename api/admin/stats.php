@@ -2,10 +2,11 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+
+startAppSession($pdo);
 
 header('Content-Type: application/json');
-session_start();
-
 // Check if user is logged in and is admin_efil
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
@@ -134,6 +135,7 @@ try {
     echo json_encode($stats);
 
 } catch (Exception $e) {
+    error_log('eFil admin/stats: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['error' => 'Server error: ' . $e->getMessage()]);
+    echo json_encode(['error' => 'Server error']);
 }

@@ -8,10 +8,13 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
 require_once __DIR__ . '/../helpers/spool_types.php';
 require_once __DIR__ . '/../helpers/manufacturers.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -57,17 +60,19 @@ if ($material === null || trim((string) $material) === '') {
 $validManufIds = [];
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     if (is_array($manufData) && count($manufData) > 0) {
-        $isNames = !is_numeric($manufData[0]);
+        $isNames = !is_numeric(reset($manufData));
         if ($isNames) {
             $stmtGetId = $pdo->prepare("
                 SELECT manufacturer_id FROM manufacturers
-                WHERE approved = 1 AND invalidated_at IS NULL AND LOWER(TRIM(name)) = LOWER(?)
+                WHERE approved = 1 AND invalidated_at IS NULL AND LOWER(TRIM(name)) = LOWER(?) AND (public = 1 OR created_by = ?)
                 LIMIT 1
             ");
             $notFoundNames = [];
             foreach ($manufData as $manufName) {
-                $stmtGetId->execute([trim((string) $manufName)]);
+                $stmtGetId->execute([trim((string) $manufName), $userId]);
                 $manufId = $stmtGetId->fetchColumn();
                 if ($manufId !== false) {
                     $validManufIds[] = (int) $manufId;
@@ -84,9 +89,9 @@ try {
             $placeholders = implode(',', array_fill(0, count($manufData), '?'));
             $stmtValidate = $pdo->prepare("
                 SELECT DISTINCT manufacturer_id FROM manufacturers
-                WHERE approved = 1 AND invalidated_at IS NULL AND manufacturer_id IN ($placeholders)
+                WHERE approved = 1 AND invalidated_at IS NULL AND manufacturer_id IN ($placeholders) AND (public = 1 OR created_by = ?)
             ");
-            $stmtValidate->execute(array_map('intval', $manufData));
+            $stmtValidate->execute([...array_map('intval', array_values($manufData)), $userId]);
             $validManufIds = array_map('intval', $stmtValidate->fetchAll(PDO::FETCH_COLUMN));
             if (count($validManufIds) !== count($manufData)) {
                 http_response_code(400);
@@ -122,6 +127,7 @@ try {
         'label' => $label,
     ]);
 } catch (PDOException $e) {
+    error_log('eFil spools/create: ' . $e->getMessage());
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }

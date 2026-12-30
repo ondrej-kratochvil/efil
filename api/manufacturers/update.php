@@ -10,9 +10,12 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
 require_once __DIR__ . '/../helpers/manufacturers.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -28,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $data = json_decode(file_get_contents('php://input'), true);
 $manufacturerId = isset($data['id']) ? (int) $data['id'] : 0;
-$name = isset($data['name']) ? trim((string) $data['name']) : '';
+$name = is_string($data['name'] ?? null) ? trim($data['name']) : '';
 
 if ($manufacturerId <= 0 || $name === '') {
     http_response_code(400);
@@ -40,6 +43,8 @@ $userId = (int) $_SESSION['user_id'];
 $isAdmin = ($_SESSION['role'] ?? '') === 'admin_efil';
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     // Aktuální schválená verze
     $stmt = $pdo->prepare("
         SELECT id, public, created_by
@@ -161,6 +166,7 @@ try {
         throw $e;
     }
 } catch (PDOException $e) {
+    error_log('eFil manufacturers/update: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba databáze']);
 }

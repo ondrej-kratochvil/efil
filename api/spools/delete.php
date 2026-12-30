@@ -9,9 +9,12 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
 require_once __DIR__ . '/../helpers/spool_types.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -37,6 +40,8 @@ if ($spoolTypeId <= 0) {
 $userId = (int) $_SESSION['user_id'];
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     if (isSpoolTypeInUse($pdo, $spoolTypeId)) {
         http_response_code(400);
         echo json_encode(['error' => 'Typ cívky je použit u filamentu nebo vazby na výrobce. Nelze smazat.']);
@@ -73,6 +78,7 @@ try {
         'id' => $spoolTypeId,
     ]);
 } catch (PDOException $e) {
+    error_log('eFil spools/delete: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba databáze']);
 }

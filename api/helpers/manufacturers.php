@@ -160,3 +160,26 @@ function isManufacturerInUse(PDO $pdo, int $manufacturerId): bool
     $stmt->execute([$manufacturerId]);
     return $stmt->fetchColumn() !== false;
 }
+
+/**
+ * Smí uživatel výrobce použít? Veřejný, vlastní, nebo už použitý v evidenci, se kterou pracuje.
+ */
+function isManufacturerAvailable(PDO $pdo, int $manufacturerId, int $userId, ?int $inventoryId = null): bool
+{
+    $stmt = $pdo->prepare("
+        SELECT 1 FROM manufacturers
+        WHERE manufacturer_id = ? AND approved = 1 AND invalidated_at IS NULL AND (public = 1 OR created_by = ?)
+        LIMIT 1
+    ");
+    $stmt->execute([$manufacturerId, $userId]);
+    if ($stmt->fetchColumn() !== false) {
+        return true;
+    }
+    if ($inventoryId === null) {
+        return false;
+    }
+    $stmt = $pdo->prepare("SELECT 1 FROM filaments WHERE inventory_id = ? AND manufacturer_id = ? LIMIT 1");
+    $stmt->execute([$inventoryId, $manufacturerId]);
+
+    return $stmt->fetchColumn() !== false;
+}

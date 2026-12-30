@@ -10,9 +10,12 @@ declare(strict_types=1);
  * Verifies JWT token and sets new password
  */
 
-session_start();
-require_once '../../config.php';
-require_once '../helpers/jwt.php';
+require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/jwt.php';
+
+startAppSession($pdo);
+requirePost();
 
 header('Content-Type: application/json');
 
@@ -23,8 +26,8 @@ if (!is_array($data)) {
     echo json_encode(['error' => 'Neplatný JSON']);
     exit;
 }
-$token = $data['token'] ?? '';
-$password = $data['password'] ?? '';
+$token = is_string($data['token'] ?? null) ? $data['token'] : '';
+$password = is_string($data['password'] ?? null) ? $data['password'] : '';
 
 // Validate input
 if (!$token) {
@@ -41,7 +44,7 @@ if (strlen($password) < 8) {
 
 try {
     // Verify token
-    $payload = verifyJWT($token, $jwtSecret);
+    $payload = verifyJWT($token, requireJwtSecret($jwtSecret));
     
     if (!$payload) {
         http_response_code(400);
@@ -65,23 +68,29 @@ try {
         exit;
     }
     
-    // Update password
-    $passwordHash = password_hash($password, PASSWORD_BCRYPT);
-    $stmt = $pdo->prepare("UPDATE users SET password_hash = ? WHERE email = ?");
-    $stmt->execute([$passwordHash, $email]);
-    
-    if ($stmt->rowCount() === 0) {
-        http_response_code(404);
-        echo json_encode(['error' => 'Uživatel nenalezen']);
+    $stmt = $pdo->prepare("SELECT id, password_hash FROM users WHERE email = ?");
+    $stmt->execute([$email]);
+    $user = $stmt->fetch();
+
+    // Odkaz platí jen pro heslo, ke kterému byl vydán, takže jde použít jednou
+    if (!$user || !hash_equals(passwordFingerprint($user['password_hash']), (string) ($payload['fp'] ?? ''))) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Neplatný nebo již použitý odkaz. Požádejte o nový.']);
         exit;
     }
-    
+
+    // Update password
+    $passwordHash = password_hash($password, PASSWORD_BCRYPT);
+    $stmt = $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
+    $stmt->execute([$passwordHash, $user['id']]);
+
     echo json_encode([
         'success' => true,
         'message' => 'Heslo bylo úspěšně změněno'
     ]);
     
 } catch (PDOException $e) {
+    error_log('eFil auth/reset-password: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba serveru']);
 }

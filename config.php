@@ -19,8 +19,13 @@ $user = $_ENV['DB_USER'] ?? 'root';
 $pass = $_ENV['DB_PASS'] ?? '';
 $charset = 'utf8mb4';
 
-// JWT Secret for token generation
-$jwtSecret = $_ENV['JWT_SECRET'] ?? 'default-insecure-secret-change-in-production';
+// Výpis chyb jen při vývoji, jinak jen do logu
+if (PHP_SAPI !== 'cli') {
+    ini_set('display_errors', ($_ENV['APP_ENV'] ?? '') === 'development' ? '1' : '0');
+}
+
+// JWT Secret for token generation (bez něj odkazy pro nastavení hesla nefungují, viz api/helpers/jwt.php)
+$jwtSecret = $_ENV['JWT_SECRET'] ?? '';
 
 // SMTP Configuration
 $smtpConfig = [
@@ -42,8 +47,14 @@ $options = [
 try {
     $pdo = new PDO($dsn, $user, $pass, $options);
 } catch (\PDOException $e) {
-    // In production, log this error instead of showing it
-    throw new \PDOException($e->getMessage(), (int)$e->getCode());
+    if (PHP_SAPI === 'cli') {
+        throw new \PDOException($e->getMessage(), (int)$e->getCode());
+    }
+    error_log('eFil: připojení k databázi selhalo: ' . $e->getMessage());
+    http_response_code(500);
+    header('Content-Type: application/json');
+    echo json_encode(['error' => 'Chyba serveru']);
+    exit;
 }
 
 /**
@@ -67,12 +78,21 @@ function getBaseUrl() {
 /**
  * Get full base URL with protocol and host
  *
+ * Adresa se nepřebírá z hlavičky Host: platí APP_URL z .env, místní vývoj, nebo známá doména.
+ *
  * @return string Full base URL (e.g., 'https://example.com/a/efil-github')
  */
 function getFullBaseUrl() {
-    $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $basePath = getBaseUrl();
+    $configured = rtrim($_ENV['APP_URL'] ?? '', '/');
+    if ($configured !== '') {
+        return $configured;
+    }
 
-    return $protocol . '://' . $host . $basePath;
+    $host = strtolower($_SERVER['HTTP_HOST'] ?? 'localhost');
+    if (preg_match('/^(localhost|127\.0\.0\.1)(:\d+)?$/', $host)) {
+        $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
+        return $protocol . '://' . $host . getBaseUrl();
+    }
+
+    return 'https://efil.sensio.cz' . getBaseUrl();
 }

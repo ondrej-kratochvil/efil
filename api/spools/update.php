@@ -10,10 +10,13 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
 require_once __DIR__ . '/../helpers/spool_types.php';
 require_once __DIR__ . '/../helpers/manufacturers.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -28,6 +31,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $data = json_decode(file_get_contents('php://input'), true);
+if (!is_array($data)) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Neplatný JSON']);
+    exit;
+}
 $spoolTypeId = isset($data['id']) ? (int) $data['id'] : 0;
 
 if ($spoolTypeId <= 0) {
@@ -48,6 +56,8 @@ $visualDescription = array_key_exists('visual_description', $data) ? ($data['vis
 $manufData = $data['manufacturer_ids'] ?? $data['manufacturer_names'] ?? null;
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     $current = getSpoolTypeCurrentRow($pdo, $spoolTypeId, $userId);
     if ($current === null) {
         http_response_code(404);
@@ -77,13 +87,13 @@ try {
         if (!is_array($manufData) || count($manufData) === 0) {
             $validManufIds = [];
         } else {
-            $isNames = !is_numeric($manufData[0]);
+            $isNames = !is_numeric(reset($manufData));
             if ($isNames) {
                 $notFoundNames = [];
                 $validManufIds = [];
-                $stmtGetId = $pdo->prepare("SELECT manufacturer_id FROM manufacturers WHERE approved = 1 AND invalidated_at IS NULL AND LOWER(TRIM(name)) = LOWER(?) LIMIT 1");
+                $stmtGetId = $pdo->prepare("SELECT manufacturer_id FROM manufacturers WHERE approved = 1 AND invalidated_at IS NULL AND LOWER(TRIM(name)) = LOWER(?) AND (public = 1 OR created_by = ?) LIMIT 1");
                 foreach ($manufData as $name) {
-                    $stmtGetId->execute([trim((string) $name)]);
+                    $stmtGetId->execute([trim((string) $name), $userId]);
                     $manufId = $stmtGetId->fetchColumn();
                     if ($manufId !== false) {
                         $validManufIds[] = (int) $manufId;
@@ -98,8 +108,8 @@ try {
                 }
             } else {
                 $placeholders = implode(',', array_fill(0, count($manufData), '?'));
-                $stmtValidate = $pdo->prepare("SELECT DISTINCT manufacturer_id FROM manufacturers WHERE approved = 1 AND invalidated_at IS NULL AND manufacturer_id IN ($placeholders)");
-                $stmtValidate->execute(array_map('intval', $manufData));
+                $stmtValidate = $pdo->prepare("SELECT DISTINCT manufacturer_id FROM manufacturers WHERE approved = 1 AND invalidated_at IS NULL AND manufacturer_id IN ($placeholders) AND (public = 1 OR created_by = ?)");
+                $stmtValidate->execute([...array_map('intval', array_values($manufData)), $userId]);
                 $validIds = $stmtValidate->fetchAll(PDO::FETCH_COLUMN);
                 if (count($validIds) !== count($manufData)) {
                     http_response_code(400);
@@ -169,14 +179,7 @@ try {
                 VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0, NOW(), ?)
             ");
             $stmt->execute([$spoolTypeId, $w, $c, $m, $o, $wi, $v, $userId]);
-            if ($validManufIds !== null) {
-                $stmtDel = $pdo->prepare("DELETE FROM spool_manufacturer WHERE spool_id = ?");
-                $stmtDel->execute([$spoolTypeId]);
-                $stmtManuf = $pdo->prepare("INSERT INTO spool_manufacturer (spool_id, manufacturer_id) VALUES (?, ?)");
-                foreach ($validManufIds as $manufId) {
-                    $stmtManuf->execute([$spoolTypeId, $manufId]);
-                }
-            }
+            // Vazby na výrobce jsou společné pro všechny uživatele, návrh je proto nemění
             $pdo->commit();
             echo json_encode(['success' => true, 'id' => $spoolTypeId, 'message' => 'Návrh na změnu byl odeslán. Po schválení administrátorem se typ cívky změní.']);
             exit;
@@ -216,6 +219,7 @@ try {
         throw $e;
     }
 } catch (PDOException $e) {
+    error_log('eFil spools/update: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba databáze']);
 }

@@ -10,9 +10,12 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
 require_once __DIR__ . '/../helpers/manufacturers.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -38,6 +41,8 @@ if ($manufacturerId <= 0) {
 $userId = (int) $_SESSION['user_id'];
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     if (isManufacturerInUse($pdo, $manufacturerId)) {
         http_response_code(400);
         echo json_encode(['error' => 'Výrobce je použit u filamentu nebo typu cívky. Nelze smazat.']);
@@ -83,6 +88,7 @@ try {
         'id' => $manufacturerId,
     ]);
 } catch (PDOException $e) {
+    error_log('eFil manufacturers/delete: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba databáze']);
 }

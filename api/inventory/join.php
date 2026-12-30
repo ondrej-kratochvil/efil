@@ -2,8 +2,12 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
 
-session_start();
+startAppSession($pdo);
+requirePost();
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -13,7 +17,7 @@ if (!isset($_SESSION['user_id'])) {
 
 $userId = $_SESSION['user_id'];
 $input = json_decode(file_get_contents('php://input'), true);
-$code = $input['code'] ?? '';
+$code = is_string($input['code'] ?? null) ? trim($input['code']) : '';
 
 if (!$code) {
     http_response_code(400);
@@ -22,6 +26,8 @@ if (!$code) {
 }
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     // Find invitation
     $stmt = $pdo->prepare("SELECT inventory_id, permission FROM inventory_access WHERE access_code = ?");
     $stmt->execute([$code]);
@@ -49,6 +55,7 @@ try {
     echo json_encode(['message' => 'Joined successfully']);
 
 } catch (Exception $e) {
+    error_log('eFil inventory/join: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Server error']);
 }

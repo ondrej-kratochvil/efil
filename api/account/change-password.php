@@ -8,8 +8,12 @@ declare(strict_types=1);
  * Body: { current_password, new_password }
  */
 
-session_start();
-require_once '../../config.php';
+require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
+
+startAppSession($pdo);
+requirePost();
 
 header('Content-Type: application/json');
 
@@ -29,8 +33,8 @@ if (!is_array($data)) {
     echo json_encode(['error' => 'Neplatný JSON']);
     exit;
 }
-$currentPassword = $data['current_password'] ?? '';
-$newPassword = $data['new_password'] ?? '';
+$currentPassword = is_string($data['current_password'] ?? null) ? $data['current_password'] : '';
+$newPassword = is_string($data['new_password'] ?? null) ? $data['new_password'] : '';
 
 // Validate input
 if (strlen($newPassword) < 8) {
@@ -40,6 +44,8 @@ if (strlen($newPassword) < 8) {
 }
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     // Get current password hash
     $stmt = $pdo->prepare("SELECT password_hash FROM users WHERE id = ?");
     $stmt->execute([$userId]);
@@ -68,6 +74,10 @@ try {
     $newPasswordHash = password_hash($newPassword, PASSWORD_BCRYPT);
     $stmt = $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
     $stmt->execute([$newPasswordHash, $userId]);
+
+    // Ostatní přihlášení změnou hesla skončí, tohle pokračuje s novým ID
+    session_regenerate_id(true);
+    $_SESSION['pwd'] = passwordFingerprint($newPasswordHash);
     
     echo json_encode([
         'success' => true,
@@ -75,6 +85,7 @@ try {
     ]);
     
 } catch (PDOException $e) {
+    error_log('eFil account/change-password: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba serveru']);
 }

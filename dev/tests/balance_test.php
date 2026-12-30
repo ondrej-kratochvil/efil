@@ -144,7 +144,7 @@ function getBrutto($pdo, $fid) {
 }
 
 function logConsumption($pdo, $fid, $amount) {
-    $stmt = $pdo->prepare("INSERT INTO consumption_log (filament_id, amount_grams) VALUES (?, ?)");
+    $stmt = $pdo->prepare("INSERT INTO consumption_log (filament_id, amount_grams, consumption_date) VALUES (?, ?, CURDATE())");
     $stmt->execute([$fid, $amount]);
 }
 

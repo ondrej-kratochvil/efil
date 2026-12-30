@@ -3,17 +3,34 @@
 
 # Zakázat přístup k .env souboru
 <Files ".env">
-    Order allow,deny
-    Deny from all
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
 </Files>
 
-# Zakázat přístup k dev/ složce na produkci a SPA routing (jeden blok mod_rewrite)
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Skryté soubory a složky (.git, .env, .user.ini, .cursorrules)
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
+    # Pomocné skripty PHP se volají jen z API, ne přímo
+    RewriteRule ^api/(helpers|vendor)/ - [F,L]
+
+    # Zbytky starších verzí, konfigurace, dokumentace a zálohy
+    RewriteRule ^(database|tests|node_modules)/ - [F,L]
+    RewriteRule ^(config|init_db|((update|fix|check|migrate|seed|test)_[a-z_]+))\.php$ - [F,L]
+    RewriteRule ^(package|package-lock)\.json$ - [F,L]
+    RewriteRule ^tailwind\.config\.js$ - [F,L]
+    RewriteRule \.(md|sql|log|bak|old|orig|sh|ya?ml|neon|zip|gz)$ - [F,L]
+
     # Na produkci (ne localhost) zakázat přístup k dev/
-    RewriteCond %{HTTP_HOST} !localhost [NC]
-    RewriteCond %{HTTP_HOST} !127\.0\.0\.1 [NC]
+    RewriteCond %{HTTP_HOST} !^localhost(:\d+)?$ [NC]
+    RewriteCond %{HTTP_HOST} !^127\.0\.0\.1(:\d+)?$ [NC]
     RewriteRule ^dev/ - [F,L]
 
     # SPA Routing - neexistující cesty na index.php (po kontrole dev/ a api)
@@ -25,6 +42,21 @@
     RewriteRule ^(.*)$ index.php [L]
 </IfModule>
 
+# Bezpečnostní hlavičky. 'unsafe-inline' u skriptů vyžadují obsluhy onclick v šablonách.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always set Strict-Transport-Security "max-age=31536000"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+
+    # Moduly JS se načítají bez verze v adrese, po nasazení se musí ověřit znovu
+    <FilesMatch "\.(js|css|json)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
+
 # Zakázat directory listing
 Options -Indexes
 
@@ -34,7 +66,4 @@ AddDefaultCharset UTF-8
 DirectoryIndex index.php index.html
 
 # POZNÁMKA:
-# - php_value direktivy jsou často zakázané na shared hostingu
-# - Použijte nastavení PHP přímo v panelu hostingu místo těchto direktiv
-# - ServerSignature může být zakázán na některých hostinzích
-
+# - php_value direktivy zde nepoužívejte (PHP běží jako CGI), nastavení PHP patří do .user.ini

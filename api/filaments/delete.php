@@ -10,9 +10,12 @@ declare(strict_types=1);
  * Deletes filament from inventory (CASCADE will delete consumption_log entries)
  */
 
-session_start();
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
 require_once __DIR__ . '/../helpers/demo.php';
+
+startAppSession($pdo);
+requirePost();
 
 header('Content-Type: application/json');
 
@@ -102,6 +105,7 @@ try {
     ]);
     
 } catch (PDOException $e) {
+    error_log('eFil filaments/delete: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Chyba databáze']);
 }

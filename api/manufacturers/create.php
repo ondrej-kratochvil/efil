@@ -8,9 +8,12 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
 require_once __DIR__ . '/../helpers/manufacturers.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -25,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $data = json_decode(file_get_contents('php://input'), true);
-$name = isset($data['name']) ? trim((string) $data['name']) : '';
+$name = is_string($data['name'] ?? null) ? trim($data['name']) : '';
 
 if ($name === '') {
     http_response_code(400);
@@ -36,6 +39,8 @@ if ($name === '') {
 $userId = (int) $_SESSION['user_id'];
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     if (manufacturerNameDuplicateExists($pdo, $name, $userId, null)) {
         http_response_code(400);
         echo json_encode(['error' => 'Výrobce s tímto názvem již existuje (veřejný nebo ve vašem seznamu).']);
@@ -57,6 +62,7 @@ try {
         'name' => $name,
     ]);
 } catch (PDOException $e) {
+    error_log('eFil manufacturers/create: ' . $e->getMessage());
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }

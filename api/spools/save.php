@@ -8,10 +8,13 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/demo.php';
 require_once __DIR__ . '/../helpers/spool_types.php';
 require_once __DIR__ . '/../helpers/manufacturers.php';
 
-session_start();
+startAppSession($pdo);
+
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
@@ -44,6 +47,8 @@ if (!$color && !$material && !$outerDiameter && !$width && !$description) {
 }
 
 try {
+    denyDemoUser($pdo, (int) $userId);
+
     $pdo->beginTransaction();
 
     $manufacturerId = null;
@@ -117,9 +122,10 @@ try {
         'label' => $label,
     ]);
 } catch (PDOException $e) {
+    error_log('eFil spools/save: ' . $e->getMessage());
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
     http_response_code(500);
-    echo json_encode(['error' => 'Server error: ' . $e->getMessage()]);
+    echo json_encode(['error' => 'Server error']);
 }
