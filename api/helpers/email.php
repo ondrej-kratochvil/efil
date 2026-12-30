@@ -151,7 +151,7 @@ function getEmailTemplate($content) {
         <div class="footer">
             <p>Tento email byl odeslán systémem <strong>eFil</strong></p>
             <p>Provozuje <a href="https://sensio.cz">Sensio.cz s.r.o.</a></p>
-            <p style="font-size: 12px; margin-top: 10px;">Máte otázky? <a href="mailto:podpora@efil.cz">Kontaktujte podporu</a></p>
+            <p style="font-size: 12px; margin-top: 10px;">Máte otázky? <a href="mailto:podpora@sensio.cz">Kontaktujte podporu</a></p>
         </div>
     </div>
 </body>
