@@ -27,13 +27,11 @@ Tento dokument popisuje kompletní postup nasazení aplikace eFil na produkční
 ```
 ✓ api/                    (celý adresář)
 ✓ assets/                 (celý adresář)
-✓ database/               (celý adresář - obsahuje schema.sql)
+✓ index.php
 ✓ config.php
-✓ index.html
-✗ init_db.php             (na server nepatří, první instalaci spusťte z příkazové řádky)
-✓ update_schema.php       (pouze pokud aktualizujete existující DB)
-✓ update_spool_schema.php (pouze pokud aktualizujete existující DB)
-✓ README.md               (volitelné - dokumentace)
+✓ .htaccess
+✓ .user.ini
+✗ dev/                    (na server nepatří)
 ```
 
 **NENAHRAVAT:**
@@ -50,9 +48,10 @@ Tento dokument popisuje kompletní postup nasazení aplikace eFil na produkční
 /public_html/              (nebo /www/, /htdocs/ - podle hostingu)
 ├── api/
 ├── assets/
-├── database/
+├── index.php
 ├── config.php
-├── index.html
+├── .htaccess
+├── .user.ini
 └── .env                  (vytvoříte na serveru)
 ```
 
@@ -67,9 +66,21 @@ DB_HOST=localhost
 DB_NAME=vas_produkcni_db_nazev
 DB_USER=vas_db_uzivatel
 DB_PASS=vas_bezpecne_heslo
+APP_ENV=production
+APP_URL=https://vas-domena.cz
+JWT_SECRET=vystup_prikazu_nize
+SMTP_HOST=smtp.vas-hosting.cz
+SMTP_PORT=587
+SMTP_USERNAME=
+SMTP_PASSWORD=
+SMTP_FROM_EMAIL=
+SMTP_FROM_NAME=eFil - Evidence Filamentů
 ```
 
 **⚠️ DŮLEŽITÉ:**
+- Hodnoty pište bez uvozovek
+- `JWT_SECRET` vytvoříte příkazem `php -r "echo bin2hex(random_bytes(32));"`; bez něj nefunguje obnova hesla
+- `SMTP_FROM_EMAIL` musí být adresa, ze které smí SMTP účet odesílat
 - Použijte silné heslo pro databázi
 - `.env` soubor by měl mít oprávnění 600 (pouze vlastník může číst/zapisovat)
 - Nikdy necommitujte `.env` do git repozitáře
