@@ -23,7 +23,7 @@
 
     # Zbytky starších verzí, konfigurace, dokumentace a zálohy
     RewriteRule ^(database|tests|node_modules)/ - [F,L]
-    RewriteRule ^(config|init_db|((update|fix|check|migrate|seed|test)_[a-z_]+))\.php$ - [F,L]
+    RewriteRule ^(config|init_db|((update|fix|check|migrate|seed|test)_[a-z0-9_]+))\.php(/|$) - [NC,F,L]
     RewriteRule ^(package|package-lock)\.json$ - [F,L]
     RewriteRule ^tailwind\.config\.js$ - [F,L]
     RewriteRule \.(md|sql|log|bak|old|orig|sh|ya?ml|neon|zip|gz)$ - [F,L]

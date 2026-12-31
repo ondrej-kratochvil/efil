@@ -3,6 +3,12 @@ declare(strict_types=1);
 
 // init_db.php - Sets up the database and seeds it with demo data
 
+// Skript maže existující tabulky, proto jde spustit jen z příkazové řádky
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Spusťte z příkazové řádky: php dev/sql/init_db.php');
+}
+
 // Load environment variables if .env exists
 if (file_exists(__DIR__ . '/../../.env')) {
     $lines = file(__DIR__ . '/../../.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);

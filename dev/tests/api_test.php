@@ -325,6 +325,8 @@ try {
         [$codes[]] = $anon->request('api/auth/login.php', ['email' => 'a@example.com', 'password' => 'spatne']);
     }
     check('po 10 chybných pokusech 429', $codes[9] === 401 && $codes[10] === 429, $codes);
+    [$code] = $anon->request('api/auth/login.php', ['email' => 'á@example.com', 'password' => 'spatne']);
+    check('jiný zápis téhož e-mailu má společný limit', $code === 429, $code);
     [$code] = $n->request('api/account/delete.php', ['password' => 'Nove-heslo-3', 'confirmation' => 'SMAZAT']);
     check('smazání účtu', $code === 200, $code);
     [$code] = $a->request('api/auth/logout.php', []);
@@ -342,6 +344,25 @@ try {
         }
         check('zástupný klíč odmítnut (délka ' . strlen($secret) . ')', $refused);
     }
+
+    // --- Pravidla .htaccess (vestavěný server je nepoužívá, proto se ověřují samotné vzory) ---
+    preg_match_all('/^\s*RewriteRule (\S+) - \[(NC,)?F,L\]/m', (string) file_get_contents("$root/.htaccess"), $rules, PREG_SET_ORDER);
+    $denied = static function (string $path) use ($rules): bool {
+        foreach ($rules as $rule) {
+            if (preg_match('#' . $rule[1] . '#' . (($rule[2] ?? '') !== '' ? 'i' : ''), $path) === 1) {
+                return true;
+            }
+        }
+        return false;
+    };
+    foreach (['config.php', 'init_db.php', 'init_db.php/', 'init_db.php/x', 'update_schema2.php', 'database/schema.sql', 'api/helpers/session.php', '.env'] as $path) {
+        check("zakázaná cesta $path", $denied($path));
+    }
+    foreach (['index.php', 'api/auth/login.php', 'api/users/update-role.php', 'assets/js/app.js', 'wizard/mat'] as $path) {
+        check("povolená cesta $path", !$denied($path));
+    }
+    [$code] = $anon->request('dev/sql/init_db.php');
+    check('inicializace databáze jen z příkazové řádky', $code === 403, $code);
 
     $phpLog = is_file("$tmp/php.log") ? (string) file_get_contents("$tmp/php.log") : '';
     preg_match_all('/PHP (Warning|Notice|Deprecated|Fatal error).*/', $phpLog, $m);

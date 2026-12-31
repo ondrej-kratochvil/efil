@@ -30,7 +30,11 @@ $password = $input['password'];
 
 // Neúspěšné pokusy za 15 minut: 10 na účet z jedné adresy, 50 na účet celkem, 100 z jedné adresy
 $window = 900;
-$account = strtolower(trim($email));
+$stmt = $pdo->prepare("SELECT id, email, password_hash, role FROM users WHERE email = ?");
+$stmt->execute([$email]);
+$user = $stmt->fetch();
+// U existujícího účtu se pokusy počítají podle jeho ID
+$account = $user ? 'id' . $user['id'] : strtolower(trim($email));
 $limits = [
     'login|' . clientIp() . '|' . $account => 10,
     'login|' . $account => 50,
@@ -43,10 +47,6 @@ foreach ($limits as $key => $max) {
 }
 
 try {
-    $stmt = $pdo->prepare("SELECT id, email, password_hash, role FROM users WHERE email = ?");
-    $stmt->execute([$email]);
-    $user = $stmt->fetch();
-
     // Hash se ověřuje i u neznámého účtu, aby se z doby odpovědi nepoznalo, jestli existuje
     $hash = $user['password_hash'] ?? '$2y$10$c7Xw4B//24MSRAExVvqkJeDq5z/8xWfOeMXDG5Uxxspv1BpOFP.Ia';
     $passwordOk = password_verify($password, $hash);

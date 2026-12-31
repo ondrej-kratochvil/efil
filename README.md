@@ -87,12 +87,7 @@ Spusťte inicializační skript, který vytvoří databázi, tabulky a naplní j
 php dev/sql/init_db.php
 ```
 
-Nebo v prohlížeči:
-```
-http://localhost/a/efil-github/dev/sql/init_db.php
-```
-
-**Poznámka:** Skript automaticky vytvoří databázi, pokud neexistuje, a smaže existující tabulky před vytvořením nových.
+**Poznámka:** Skript jde spustit jen z příkazové řádky. Automaticky vytvoří databázi, pokud neexistuje, a smaže existující tabulky před vytvořením nových.
 
 ### 4. Aktualizace existující databáze
 

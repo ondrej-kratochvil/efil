@@ -30,7 +30,7 @@ Tento dokument popisuje kompletní postup nasazení aplikace eFil na produkční
 ✓ database/               (celý adresář - obsahuje schema.sql)
 ✓ config.php
 ✓ index.html
-✓ init_db.php             (pouze pro první instalaci)
+✗ init_db.php             (na server nepatří, první instalaci spusťte z příkazové řádky)
 ✓ update_schema.php       (pouze pokud aktualizujete existující DB)
 ✓ update_spool_schema.php (pouze pokud aktualizujete existující DB)
 ✓ README.md               (volitelné - dokumentace)
@@ -53,7 +53,6 @@ Tento dokument popisuje kompletní postup nasazení aplikace eFil na produkční
 ├── database/
 ├── config.php
 ├── index.html
-├── init_db.php
 └── .env                  (vytvoříte na serveru)
 ```
 
@@ -100,9 +99,9 @@ FLUSH PRIVILEGES;
 ## 🔧 Krok 4: Inicializace databáze
 
 ### Pro novou instalaci:
-1. Otevřete v prohlížeči:
-   ```
-   https://vas-domena.cz/init_db.php
+1. Spusťte z příkazové řádky (nikdy v prohlížeči, skript smaže existující tabulky):
+   ```bash
+   php dev/sql/init_db.php
    ```
 2. Skript automaticky:
    - Vytvoří všechny tabulky
