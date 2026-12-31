@@ -9,6 +9,7 @@
 - Po změně hesla skončí ostatní přihlášení, odkaz pro nastavení hesla jde použít jednou.
 - Tailwind je sestavený v repozitáři, stránka nenačítá cizí skripty.
 - Testy v GitHub Actions na PHP 8.2 a 8.4.
+- `dev/sql/init_db.php` jde spustit jen z příkazové řádky.
 
 ## Verze 2.0 - Multiuser a rozšířené funkce
 
