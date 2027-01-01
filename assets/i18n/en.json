@@ -176,6 +176,7 @@
     "sharingDesc": "Generate a code for colleagues to manage this stock.",
     "generateCode": "Generate code",
     "yourCode": "Your code",
+    "codeValidity": "The code is valid for 7 days. A new code cancels the previous one.",
     "pcs": "pcs"
   },
   "inventorySwitch": {

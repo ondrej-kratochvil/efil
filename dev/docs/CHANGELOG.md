@@ -3,6 +3,7 @@
 ## Leden 2027
 
 - Pozvánka uživatele, který už účet má, platí až po přijetí odkazem z e-mailu (7 dní, jedno použití).
+- Kód pro sdílení evidence platí 7 dní a nový kód zruší předchozí.
 - Odhlášení přijímá jen POST.
 - PHPMailer 7.5.3.
 

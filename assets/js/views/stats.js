@@ -92,6 +92,7 @@ export async function renderStats(v) {
             <div id="share-section" class="hidden mt-2 pt-2 border-t border-indigo-200">
                 <div class="text-xs text-slate-400 uppercase font-bold">${t('stats.yourCode')}:</div>
                 <div id="share-code-display" class="text-xl font-black tracking-widest select-all"></div>
+                <p class="text-xs text-indigo-600 mt-1">${t('stats.codeValidity')}</p>
             </div>
         </div>
     `;
