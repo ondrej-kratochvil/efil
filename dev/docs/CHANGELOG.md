@@ -1,5 +1,11 @@
 # eFil - Seznam změn
 
+## Leden 2027
+
+- Pozvánka uživatele, který už účet má, platí až po přijetí odkazem z e-mailu (7 dní, jedno použití).
+- Odhlášení přijímá jen POST.
+- PHPMailer 7.5.3.
+
 ## Prosinec 2026
 
 - Nový filament a nabídky v editoru patří do evidence, na kterou je uživatel přepnutý.
