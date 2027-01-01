@@ -56,6 +56,32 @@ function checkSafe(name, html) {
     check(`${name}: údaj se vykreslil`, html.includes('&lt;img'), 'údaj ve výstupu chybí');
 }
 
+// Pozvánka z e-mailu: kód se odešle až po přihlášení a potvrzení, a jen jednou
+{
+    const store = new Map();
+    globalThis.sessionStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
+    globalThis.history = { replaceState() {}, pushState() {} };
+    const api = await import('../../assets/js/api.js');
+    const puvodniFetch = globalThis.fetch;
+    const odeslano = [];
+    globalThis.fetch = async (url, init) => { if (url.includes('join.php')) odeslano.push(JSON.parse(init.body).code); return { ok: true, json: async () => [] }; };
+    location.search = '?invite=inv-abc';
+    api.rememberInvite();
+    location.search = '';
+    check('pozvánka čeká na přihlášení', store.size === 1 && odeslano.length === 0);
+    globalThis.confirm = () => true;
+    await api.acceptInvite();
+    await api.acceptInvite();
+    check('pozvánka se po potvrzení odešle jednou', odeslano.join() === 'inv-abc', odeslano.join());
+    location.search = '?invite=inv-def';
+    api.rememberInvite();
+    location.search = '';
+    globalThis.confirm = () => false;
+    await api.acceptInvite();
+    check('bez potvrzení se pozvánka neodešle', odeslano.length === 1);
+    globalThis.fetch = puvodniFetch;
+}
+
 check('escapeHtml', escapeHtml(PAYLOAD) === '&quot;&#39;&gt;&lt;img src=x onerror=alert(1)&gt;' && escapeHtml(null) === '' && escapeHtml(0) === '0');
 
 const filament = { id: 1, user_display_id: 1, mat: PAYLOAD, man: PAYLOAD, man_id: 5, color: PAYLOAD, hex: PAYLOAD, loc: PAYLOAD, seller: PAYLOAD, price: 100, date: PAYLOAD, spool_id: 7, spool_weight: 200, initial_weight_grams: 1000, g: '900' };

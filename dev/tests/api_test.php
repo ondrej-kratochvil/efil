@@ -314,6 +314,45 @@ try {
     [$code] = $n->request('api/filaments/delete.php', ['id' => $filA]);
     check('pozvaný se čtením nesmaže filament', $code === 403 || $code === 400, $code);
 
+    // --- Pozvání člověka, který už účet má: přístup začne až přijetím odkazu z e-mailu ---
+    $inviteCode = static function () use ($mailFile): string {
+        clearstatcache();
+        return preg_match_all('/\?invite=(inv-[0-9a-f]+)/', (string) @file_get_contents($mailFile), $m) ? end($m[1]) : '';
+    };
+    $invCount = static fn (Client $c): int => count((array) $c->request('api/inventory/list.php')[1]);
+    $e = Client::user('pozvany@example.com');
+    $before = $invCount($e);
+    [$code] = $a->request('api/users/add.php', ['email' => 'pozvany@example.com', 'role' => 'manage']);
+    $invite = $inviteCode();
+    check('pozvánka odejde e-mailem', $code === 200 && $invite !== '', [$code, $a->body]);
+    check('odpověď kód pozvánky neprozradí', !str_contains($a->body, 'inv-'));
+    check('bez přijetí pozvaný evidenci nevidí', $invCount($e) === $before, $invCount($e));
+    [, $share] = $a->request('api/inventory/share.php', []);
+    check('sdílení nevydá kód z pozvánky', is_string($share['code'] ?? null) && !str_starts_with($share['code'], 'inv-'), $share);
+    [$code] = $anon->request('api/inventory/join.php', ['code' => $invite]);
+    check('pozvánku nejde přijmout bez přihlášení', $code === 401, $code);
+    [$code] = $e->request('api/inventory/join.php', ['code' => $invite]);
+    check('přijetí pozvánky', $code === 200 && $invCount($e) === $before + 1, [$code, $e->body]);
+    $stmt = $pdo->prepare('SELECT m.role FROM inventory_members m JOIN users u ON u.id = m.user_id WHERE u.email = ?');
+    $stmt->execute(['pozvany@example.com']);
+    check('role odpovídá pozvánce', $stmt->fetchColumn() === 'manage');
+    $f = Client::user('druhy@example.com');
+    [$code] = $f->request('api/inventory/join.php', ['code' => $invite]);
+    check('pozvánka jde použít jen jednou', $code === 404, $code);
+    $a->request('api/users/add.php', ['email' => 'druhy@example.com', 'role' => 'read']);
+    $pdo->exec("UPDATE inventory_access SET created_at = NOW() - INTERVAL 8 DAY WHERE access_code LIKE 'inv-%'");
+    [$code] = $f->request('api/inventory/join.php', ['code' => $inviteCode()]);
+    check('pozvánka po 7 dnech neplatí', $code === 404, $code);
+    $a->request('api/users/add.php', ['email' => 'druhy@example.com', 'role' => 'read']);
+    $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ?');
+    $stmt->execute(['pozvany@example.com']);
+    [$code] = $a->request('api/users/remove.php', ['user_id' => (int) $stmt->fetchColumn()]);
+    [$code2] = $f->request('api/inventory/join.php', ['code' => $inviteCode()]);
+    check('odebrání člena zruší čekající pozvánky', $code === 200 && $code2 === 404, [$code, $code2]);
+    [$code] = $f->request('api/auth/logout.php');
+    [, $me] = $f->request('api/auth/me.php');
+    check('odhlášení přes GET neprojde', $code === 405 && ($me['authenticated'] ?? null) === true, $code);
+
     // --- Změna hesla, omezení pokusů, smazání účtu, odhlášení ---
     [$code] = $a->request('api/account/change-password.php', ['current_password' => 'Heslo-pro-test1', 'new_password' => 'Heslo-pro-test2']);
     [$code2] = $a->request('api/filaments/list.php');

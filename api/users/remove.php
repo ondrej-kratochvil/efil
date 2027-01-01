@@ -79,7 +79,7 @@ try {
         exit;
     }
 
-    // Odebraný člen mohl znát kód pozvánky, příští sdílení vytvoří nový
+    // Odebraný člen mohl znát kód sdílení nebo mít druhou, nepřijatou pozvánku. Zruší se všechny.
     $stmt = $pdo->prepare("DELETE FROM inventory_access WHERE inventory_id = ?");
     $stmt->execute([$inventoryId]);
 

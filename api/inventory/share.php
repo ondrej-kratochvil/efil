@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../config.php';
 require_once __DIR__ . '/../helpers/session.php';
+require_once __DIR__ . '/../helpers/inventory.php';
 
 startAppSession($pdo);
 requirePost();
@@ -37,8 +38,8 @@ try {
     }
     
     // Check if code exists
-    $stmt = $pdo->prepare("SELECT access_code FROM inventory_access WHERE inventory_id = ? LIMIT 1");
-    $stmt->execute([$inv['id']]);
+    $stmt = $pdo->prepare("SELECT access_code FROM inventory_access WHERE inventory_id = ? AND access_code NOT LIKE ? LIMIT 1");
+    $stmt->execute([$inv['id'], INVITE_PREFIX . '%']);
     $existing = $stmt->fetch();
     
     if ($existing) {

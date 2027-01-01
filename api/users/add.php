@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * Body: { email, role }
  *
- * If user exists: adds to inventory and sends notification
+ * If user exists: sends an invitation link, access starts after the invited person accepts it
  * If user doesn't exist: creates account without password and sends setup email
  */
 
@@ -98,19 +98,20 @@ try {
             exit;
         }
 
-        // Add to inventory and send email in transaction (rollback if email fails)
+        // Přístup začne až přijetím pozvánky z e-mailu (api/inventory/join.php)
         $pdo->beginTransaction();
         try {
-            $stmt = $pdo->prepare("INSERT INTO inventory_members (inventory_id, user_id, role) VALUES (?, ?, ?)");
-            $stmt->execute([$inventoryId, $targetUser['id'], $role]);
+            $code = INVITE_PREFIX . bin2hex(random_bytes(16));
+            $stmt = $pdo->prepare("INSERT INTO inventory_access (inventory_id, access_code, permission) VALUES (?, ?, ?)");
+            $stmt->execute([$inventoryId, $code, $role]);
 
-            $loginUrl = getFullBaseUrl();
-            $emailSent = sendInventoryInvitationEmail($email, $inventory['name'], $loginUrl, $smtpConfig);
+            $acceptUrl = getFullBaseUrl() . '/?invite=' . $code;
+            $emailSent = sendInventoryInvitationEmail($email, $inventory['name'], $acceptUrl, $smtpConfig);
             if (!$emailSent) {
                 $pdo->rollBack();
                 http_response_code(503);
                 echo json_encode([
-                    'error' => 'Nepodařilo se odeslat e-mail s pozvánkou. Uživatel nebyl přidán. Zkontrolujte konfiguraci SMTP a zkuste to znovu.'
+                    'error' => 'Nepodařilo se odeslat e-mail s pozvánkou. Pozvánka neplatí. Zkontrolujte konfiguraci SMTP a zkuste to znovu.'
                 ]);
                 exit;
             }
@@ -118,7 +119,7 @@ try {
             $pdo->commit();
             echo json_encode([
                 'success' => true,
-                'message' => 'Uživatel přidán',
+                'message' => 'Pozvánka odeslána. Uživatel se v seznamu objeví, až ji přijme.',
                 'user_existed' => true
             ]);
         } catch (Exception $e) {

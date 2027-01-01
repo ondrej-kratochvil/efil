@@ -5,6 +5,12 @@ declare(strict_types=1);
  * Inventory helper: resolve active inventory and manage-access for the current user.
  */
 
+/** Začátek kódu jednorázové pozvánky z e-mailu. Kódy pro sdílení (share.php) ho nemají. */
+const INVITE_PREFIX = 'inv-';
+
+/** Jak dlouho platí pozvánka z e-mailu (dny). */
+const INVITE_DAYS = 7;
+
 /**
  * Ensures the user has manage access to the inventory (owner, manage role, or admin_efil).
  * Sends 404/403 JSON response and exits on failure.

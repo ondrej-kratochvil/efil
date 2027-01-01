@@ -186,19 +186,19 @@ function sendPasswordResetEmail($to, $resetUrl, $config) {
  * 
  * @param string $to Recipient email
  * @param string $inventoryName Name of inventory they were added to
- * @param string $loginUrl Login URL
+ * @param string $acceptUrl URL pro přijetí pozvánky
  * @param array $config SMTP config
  * @return bool Success status
  */
-function sendInventoryInvitationEmail($to, $inventoryName, $loginUrl, $config) {
+function sendInventoryInvitationEmail($to, $inventoryName, $acceptUrl, $config) {
     $content = '
         <h2>Pozvánka do evidence</h2>
-        <p>Dobrá zpráva! Byli jste přidáni do evidence <strong>' . htmlspecialchars($inventoryName) . '</strong>.</p>
-        <p>Evidence je nyní dostupná ve vašem účtu eFil.</p>
+        <p>Byli jste pozváni do evidence <strong>' . htmlspecialchars($inventoryName) . '</strong>.</p>
+        <p>Přístup začne platit, až pozvánku přijmete. Přihlaste se svým účtem eFil a přijetí potvrďte.</p>
         <p style="text-align: center;">
-            <a href="' . htmlspecialchars($loginUrl) . '" class="button" style="color: #ffffff !important; text-decoration: none;">Přihlásit se do eFil</a>
+            <a href="' . htmlspecialchars($acceptUrl) . '" class="button" style="color: #ffffff !important; text-decoration: none;">Přijmout pozvánku</a>
         </p>
-        <p style="color: #64748b; font-size: 14px;">Po přihlášení můžete přepínat mezi vašimi evidencemi v menu aplikace.</p>
+        <p style="color: #64748b; font-size: 14px;">Odkaz platí 7 dní a jde použít jednou. Pokud heslo neznáte, nastavte si nové přes „Zapomenuté heslo“. Mezi evidencemi se přepíná v menu aplikace.</p>
     ';
     
     return sendEmail($to, 'Pozvánka do evidence - eFil', getEmailTemplate($content), $config);

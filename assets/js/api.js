@@ -6,10 +6,50 @@ import { showToast } from './utils.js';
 import { t } from './i18n.js';
 // Note: render function is in app.js, accessed via window.render
 
+const INVITE_KEY = 'efil-invite';
+
+/**
+ * Pozvánka z e-mailu (?invite=…): kód počká do přihlášení, z adresy zmizí
+ */
+export function rememberInvite() {
+    const code = new URLSearchParams(window.location.search).get('invite');
+    if (!code) return;
+    try { sessionStorage.setItem(INVITE_KEY, code); } catch (_) {}
+    window.history.replaceState({}, '', window.location.pathname);
+}
+
+function hasInvite() {
+    try { return sessionStorage.getItem(INVITE_KEY) !== null; } catch (_) { return false; }
+}
+
+/**
+ * Nabídne přijetí zapamatované pozvánky. Volat po přihlášení.
+ */
+export async function acceptInvite() {
+    let code = null;
+    try {
+        code = sessionStorage.getItem(INVITE_KEY);
+        sessionStorage.removeItem(INVITE_KEY);
+    } catch (_) {}
+    if (!code || !confirm(t('auth.inviteConfirm', { email: user?.email || '' }))) return;
+    try {
+        const res = await fetch(`${API_BASE}/inventory/join.php`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+        });
+        showToast(t(res.ok ? 'auth.inviteAccepted' : 'auth.inviteInvalid'));
+        if (res.ok) await updateAdminMenu();
+    } catch (_) {
+        showToast(t('common.errorNetwork'));
+    }
+}
+
 /**
  * Check authentication status
  */
 export async function checkAuth() {
+    rememberInvite();
     try {
         const res = await fetch(`${API_BASE}/auth/me.php`);
         const data = await res.json();
@@ -29,8 +69,10 @@ export async function checkAuth() {
             } else {
                 router.handleRoute(path);
             }
+            await acceptInvite();
         } else {
             router.replace(BASE_PATH + '/');
+            if (hasInvite()) showToast(t('auth.inviteLogin'));
         }
     } catch (err) {
         router.replace('/');
@@ -56,6 +98,7 @@ export async function login(email, password) {
                 try { localStorage.setItem('efil-intro-hidden-mobile', '1'); } catch (_) {}
             }
             router.push(BASE_PATH + '/wizard/mat');
+            await acceptInvite();
         } else {
             showToast(data.error || 'Chyba přihlášení');
         }
