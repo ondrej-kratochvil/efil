@@ -37,21 +37,20 @@ try {
         exit;
     }
     
-    // Check if code exists
-    $stmt = $pdo->prepare("SELECT access_code FROM inventory_access WHERE inventory_id = ? AND access_code NOT LIKE ? LIMIT 1");
+    // Nový kód pokaždé nahradí předchozí. Vlastník tak zruší kód, který se dostal do cizích rukou.
+    $code = bin2hex(random_bytes(8)); // 16 chars
+    $pdo->beginTransaction();
+    $stmt = $pdo->prepare("DELETE FROM inventory_access WHERE inventory_id = ? AND access_code NOT LIKE ?");
     $stmt->execute([$inv['id'], INVITE_PREFIX . '%']);
-    $existing = $stmt->fetch();
-    
-    if ($existing) {
-        echo json_encode(['code' => $existing['access_code']]);
-    } else {
-        $code = bin2hex(random_bytes(8)); // 16 chars
-        $stmt = $pdo->prepare("INSERT INTO inventory_access (inventory_id, access_code, permission) VALUES (?, ?, 'write')");
-        $stmt->execute([$inv['id'], $code]);
-        echo json_encode(['code' => $code]);
-    }
+    $stmt = $pdo->prepare("INSERT INTO inventory_access (inventory_id, access_code, permission) VALUES (?, ?, 'write')");
+    $stmt->execute([$inv['id'], $code]);
+    $pdo->commit();
+    echo json_encode(['code' => $code, 'valid_days' => INVITE_DAYS]);
 
 } catch (Exception $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log('eFil inventory/share: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Server error']);

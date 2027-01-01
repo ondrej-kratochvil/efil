@@ -144,7 +144,7 @@ Všechny API endpointy jsou v `/api/` a vracejí JSON.
 #### Evidence
 - `GET /api/inventory/list.php` - Seznam evidencí uživatele
 - `POST /api/inventory/switch.php` - Přepnutí aktivní evidence (nastaví session)
-- `POST /api/inventory/share.php` - Vygenerování sdílecího kódu
+- `POST /api/inventory/share.php` - Vygenerování sdílecího kódu (platí 7 dní, nový zruší předchozí)
 - `POST /api/inventory/join.php` - Připojení k evidenci pomocí kódu
 
 #### Uživatelé

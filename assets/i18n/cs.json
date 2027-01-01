@@ -176,6 +176,7 @@
     "sharingDesc": "Vygenerujte kód pro kolegy, aby mohli spravovat tento sklad.",
     "generateCode": "Vygenerovat kód",
     "yourCode": "Váš kód",
+    "codeValidity": "Kód platí 7 dní. Nový kód zruší předchozí.",
     "pcs": "ks"
   },
   "inventorySwitch": {

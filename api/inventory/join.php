@@ -32,7 +32,7 @@ try {
     // Find invitation
     $oneTime = str_starts_with($code, INVITE_PREFIX);
     $stmt = $pdo->prepare("SELECT id, inventory_id, permission FROM inventory_access
-        WHERE access_code = ?" . ($oneTime ? " AND created_at > NOW() - INTERVAL " . INVITE_DAYS . " DAY" : ""));
+        WHERE access_code = ? AND created_at > NOW() - INTERVAL " . INVITE_DAYS . " DAY");
     $stmt->execute([$code]);
     $invite = $stmt->fetch();
     

@@ -245,6 +245,17 @@ try {
     [$code] = $b->request('api/inventory/join.php', ['code' => $share['code'] ?? '']);
     check('starý kód pozvánky po odebrání neplatí', $code === 404, $code);
 
+    // --- Kód pro sdílení: nový zruší starý, po 7 dnech neplatí ---
+    $a->request('api/inventory/switch.php', ['inventory_id' => $invA]);
+    [, $old] = $a->request('api/inventory/share.php', []);
+    [, $new] = $a->request('api/inventory/share.php', []);
+    check('nové sdílení vydá nový kód', is_string($old['code'] ?? null) && is_string($new['code'] ?? null) && $old['code'] !== $new['code'], [$old, $new]);
+    [$code] = $b->request('api/inventory/join.php', ['code' => $old['code'] ?? '']);
+    check('předchozí kód sdílení neplatí', $code === 404, $code);
+    $pdo->exec('UPDATE inventory_access SET created_at = NOW() - INTERVAL 8 DAY');
+    [$code] = $b->request('api/inventory/join.php', ['code' => $new['code'] ?? '']);
+    check('kód sdílení po 7 dnech neplatí', $code === 404, $code);
+
     // --- Číselníky: návrh nemění společná data ---
     $pdo->exec("INSERT INTO spool_types (spool_type_id, color, material, weight_grams, public, approved, created_by) VALUES (900, 'bílá', 'karton', 150, 1, 1, 1)");
     $pdo->exec('INSERT INTO spool_manufacturer (spool_id, manufacturer_id) VALUES (900, 1)');
@@ -328,6 +339,7 @@ try {
     check('odpověď kód pozvánky neprozradí', !str_contains($a->body, 'inv-'));
     check('bez přijetí pozvaný evidenci nevidí', $invCount($e) === $before, $invCount($e));
     [, $share] = $a->request('api/inventory/share.php', []);
+    // Že nové sdílení nezruší čekající pozvánku, ověří její přijetí níže
     check('sdílení nevydá kód z pozvánky', is_string($share['code'] ?? null) && !str_starts_with($share['code'], 'inv-'), $share);
     [$code] = $anon->request('api/inventory/join.php', ['code' => $invite]);
     check('pozvánku nejde přijmout bez přihlášení', $code === 401, $code);

@@ -8,7 +8,7 @@ declare(strict_types=1);
 /** Začátek kódu jednorázové pozvánky z e-mailu. Kódy pro sdílení (share.php) ho nemají. */
 const INVITE_PREFIX = 'inv-';
 
-/** Jak dlouho platí pozvánka z e-mailu (dny). */
+/** Jak dlouho platí pozvánka z e-mailu i kód pro sdílení (dny). */
 const INVITE_DAYS = 7;
 
 /**

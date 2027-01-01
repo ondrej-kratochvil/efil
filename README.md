@@ -203,7 +203,7 @@ Aplikace používá následující hlavní tabulky:
 ### Evidence
 - `GET /api/inventory/list.php` - Seznam evidencí uživatele
 - `POST /api/inventory/switch.php` - Přepnutí mezi evidencemi
-- `POST /api/inventory/share.php` - Vygenerování sdílecího kódu
+- `POST /api/inventory/share.php` - Vygenerování sdílecího kódu (platí 7 dní, nový zruší předchozí)
 - `POST /api/inventory/join.php` - Připojení k evidenci pomocí kódu
 
 ### Uživatelé
