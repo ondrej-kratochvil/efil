@@ -2,7 +2,7 @@
 # Minimalistická verze pro kompatibilitu s většinou hostingů
 
 # Zakázat přístup k .env souboru
-<Files ".env">
+<FilesMatch "^\.env">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -10,7 +10,7 @@
         Order allow,deny
         Deny from all
     </IfModule>
-</Files>
+</FilesMatch>
 
 <IfModule mod_rewrite.c>
     RewriteEngine On

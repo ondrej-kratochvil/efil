@@ -13,7 +13,7 @@ Přesunout všechny vývojové soubory do `dev/` a jeho podsložek, aby v rootu 
 - ✅ `.gitignore`
 - ✅ `README.md`
 - ✅ `config.php`
-- ✅ `.env.example`
+- ✅ `.env-example`
 - ✅ `assets/`
 - ✅ `api/`
 

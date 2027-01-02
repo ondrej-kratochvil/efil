@@ -30,7 +30,7 @@
 ## Dodržené standardy
 
 ### 1. Struktura projektu
-- Root: `index.php`, `.htaccess`, `.gitignore`, `README.md`, `.env.example`, `config.php`, `api/`, `assets/`, `package.json`, `tailwind.config.js`.
+- Root: `index.php`, `.htaccess`, `.gitignore`, `README.md`, `.env-example`, `config.php`, `api/`, `assets/`, `package.json`, `tailwind.config.js`.
 - Vývoj v `dev/`: docs, tests, scripts, sql.
 
 ### 2. PHP a backend

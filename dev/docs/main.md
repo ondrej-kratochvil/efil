@@ -43,7 +43,7 @@ Tato dokumentace je modulární a obsahuje:
 
 ### Instalace
 1. Naklonujte repozitář
-2. Vytvořte `.env` soubor (viz `.env.example`)
+2. Vytvořte `.env` soubor (viz `.env-example`)
 3. Spusťte `php init_db.php` pro inicializaci databáze
 4. Otevřete aplikaci v prohlížeči
 

@@ -166,7 +166,7 @@ Aplikace podporují vícejazyčnost; **výchozí** je pár **čeština + anglič
 ├── .htaccess                    # Apache konfigurace (pokud je potřeba)
 ├── .gitignore
 ├── README.md                     # Základní README (stručný popis, instalace)
-├── .env.example                  # Příklad konfigurace prostředí
+├── .env-example                  # Příklad konfigurace prostředí
 ├── config.php                   # Konfigurace (DB, env proměnné) - pouze Full-stack
 ├── api/                         # API endpointy - pouze Full-stack
 │   ├── auth/
@@ -199,7 +199,7 @@ Aplikace podporují vícejazyčnost; **výchozí** je pár **čeština + anglič
 - ✅ `.htaccess` (konfigurace serveru)
 - ✅ `.gitignore`
 - ✅ `README.md` (stručný, základní informace)
-- ✅ `.env.example` (příklad konfigurace)
+- ✅ `.env-example` (příklad konfigurace)
 - ✅ `config.php` (konfigurace aplikace - pouze Full-stack)
 - ✅ `api/` (API endpointy - pouze Full-stack)
 - ✅ `assets/` (statické soubory)

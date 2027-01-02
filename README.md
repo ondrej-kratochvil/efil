@@ -146,7 +146,7 @@ efil-github/
 │   ├── sql/                     # SQL schémata a migrace
 │   └── tests/                   # Testovací skripty
 ├── config.php                   # Konfigurace databáze a aplikace
-├── .env.example                 # Příklad konfigurace prostředí
+├── .env-example                 # Příklad konfigurace prostředí
 ├── index.php                    # Vstupní bod aplikace
 └── README.md                    # Tento soubor
 ```
